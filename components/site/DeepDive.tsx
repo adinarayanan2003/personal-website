@@ -134,16 +134,15 @@ export function DeepDive({ project, next }: { project: Project; next: Project })
           </ol>
 
           <div ref={outroRef} className="border-t border-line pt-10 lg:mt-[10svh]">
+            {/* The summary is already at the top of the page, so only a longer write-up goes here. */}
             {project.story?.length ? (
-              <div className="max-w-[520px] space-y-5 text-[16.5px] leading-[1.75] text-ink-2">
+              <div className="mb-6 max-w-[520px] space-y-5 text-[16.5px] leading-[1.75] text-ink-2">
                 {project.story.map((p) => (
                   <p key={p}>{p}</p>
                 ))}
               </div>
-            ) : (
-              <p className="max-w-[460px] text-[16.5px] leading-[1.7] text-ink-2">{project.how}</p>
-            )}
-            <p className="mt-6 text-[14px] text-faint">
+            ) : null}
+            <p className="text-[14px] text-faint">
               Built with <span className="text-ink-2">{joinWords(project.tech)}</span>.
             </p>
             {project.href ? (
@@ -158,7 +157,7 @@ export function DeepDive({ project, next }: { project: Project; next: Project })
 
       <Link
         href={`/work/${next.slug}`}
-        className="group mt-24 flex flex-col gap-2 border-t border-line pt-8 sm:flex-row sm:items-end sm:justify-between"
+        className="group mt-24 flex flex-col gap-2 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between"
       >
         <span className="label">Next</span>
         <span className="flex items-center gap-3 text-[28px] font-semibold tracking-[-0.03em] text-ink sm:text-[36px]">

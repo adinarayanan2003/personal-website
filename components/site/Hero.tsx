@@ -64,7 +64,6 @@ export function Hero() {
       >
         <p className="flex items-center gap-3">
           <span className="text-ink-2">{site.location}</span>
-          <span className="hidden text-faint sm:inline">{site.coordinates}</span>
         </p>
         <p>
           <span className="text-faint">Local time </span>

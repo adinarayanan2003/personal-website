@@ -2,16 +2,16 @@
 
 import { useState, type CSSProperties } from "react";
 
+import Link from "next/link";
+
 import { PixelScene } from "@/components/pixel/PixelScene";
 import { ArrowRight } from "@/components/ui/icons";
-import type { featured as featuredData } from "@/lib/data";
+import type { Project } from "@/lib/data";
 import { cn } from "@/lib/utils";
-
-type Slide = (typeof featuredData)[number];
 
 const SLIDE_MS = 6500;
 
-export function HeroCarousel({ slides }: { slides: Slide[] }) {
+export function HeroCarousel({ slides }: { slides: Project[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -54,15 +54,14 @@ export function HeroCarousel({ slides }: { slides: Slide[] }) {
             >
               <p className="label text-[10.5px]">{slide.label}</p>
               <h3 className="mt-2 text-[20px] font-semibold tracking-[-0.02em] text-ink">{slide.title}</h3>
-              <p className="mt-2 text-[14.5px] leading-relaxed text-ink-2">{slide.summary}</p>
-              <a
-                href={slide.target}
+              <Link
+                href={`/work/${slide.slug}`}
                 tabIndex={i === index ? undefined : -1}
-                className="text-link mt-5 text-[14px]"
+                className="text-link mt-4 text-[14px]"
               >
-                {slide.cta}
+                Step by step
                 <ArrowRight className="size-3.5" />
-              </a>
+              </Link>
             </div>
           ))}
         </div>

@@ -7,7 +7,7 @@ export function ErasSection() {
     <section id="eras" aria-labelledby="eras-title" className="page-x pt-24 sm:pt-32">
       <SectionHeading
         id="eras-title"
-        title="The chapters so far"
+        title="Timeline"
         aside="Some of them overlapped. The DAO ran through college, and Owly started while I was at Oracle."
       />
       <Eras eras={eras} />

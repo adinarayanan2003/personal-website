@@ -23,7 +23,7 @@ type PixelSceneProps = {
   /** What the scene shows, for screen readers. */
   label: string;
   className?: string;
-  /** Pixel size in CSS px. Defaults to roughly 150 columns across. */
+  /** Pixel size in CSS px. Defaults to the largest size that still fits 150 columns across. */
   cell?: number;
   /** Animation steps per second when idle. Hovering bumps it to 30. */
   fps?: number;
@@ -193,7 +193,7 @@ export function PixelScene({
       const rect = wrap.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const dpr = window.devicePixelRatio || 1;
-      const target = cell ?? Math.max(2, Math.min(5, Math.round(rect.width / 150)));
+      const target = cell ?? Math.max(2, Math.min(5, Math.floor(rect.width / 150)));
       cssCell = Math.max(2, Math.round(target * dpr)) / dpr;
       const cols = Math.max(24, Math.floor(rect.width / cssCell));
       const rows = Math.max(16, Math.floor(rect.height / cssCell));

@@ -21,9 +21,33 @@
 
 /* Other themes are generated from lib/theme.ts (themeCss) and injected by layout.tsx. */
 
-@theme inline {
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+/* The site uses exactly two typefaces. Drop the files into public/fonts/ with these names. */
+@font-face {
+  font-family: "EK Modena Mono";
+  src:
+    local("EK Modena Mono"),
+    local("EKModenaMono-Regular"),
+    url("/fonts/EKModenaMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Proto Mono";
+  src:
+    local("Proto Mono"),
+    local("ProtoMono-Regular"),
+    url("/fonts/ProtoMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* Body and headings: EK Modena Mono. Labels and small caps (font-mono): Proto Mono. */
+  --font-sans: "EK Modena Mono", "Proto Mono", monospace;
+  --font-mono: "Proto Mono", "EK Modena Mono", monospace;
 }
 
 @layer base {
@@ -45,7 +69,6 @@
     background: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -244,30 +267,6 @@
   .pixelated {
     image-rendering: pixelated;
   }
-
-  /* Work deck: a buried card tilts back, shrinks and dims as the next one covers it.
-     --covered (0..1) is set from scroll in WorkStack. */
-  .stack-card {
-    --covered: 0;
-    transform-origin: 50% 0%;
-    transform: translateY(calc(var(--covered) * -16px)) scale(calc(1 - var(--covered) * 0.07))
-      rotateX(calc(var(--covered) * 9deg));
-  }
-
-  .stack-shade {
-    opacity: calc(var(--covered) * 0.62);
-  }
-
-  @media (max-width: 767px) {
-    .stack-card {
-      transform: none;
-    }
-
-    .stack-shade {
-      opacity: 0;
-    }
-  }
-
 }
 
 @keyframes rise {
@@ -310,10 +309,5 @@
   .rise-line > span,
   .fade-in {
     animation: none;
-  }
-
-  /* Keep the dimming, drop the tilt. */
-  .stack-card {
-    transform: none;
   }
 }

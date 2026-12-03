@@ -6,20 +6,13 @@ import { about, offClock, stack } from "@/lib/data";
 import { joinWords } from "@/lib/utils";
 
 export function About() {
-  const [lead, ...rest] = about;
-
   return (
     <section id="about" aria-labelledby="about-title" className="page-x pt-24 sm:pt-32">
-      <SectionHeading id="about-title" title="The short version" />
+      <SectionHeading id="about-title" title="About" />
 
       <div className="mt-10 grid gap-14 sm:mt-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-20">
         <Reveal>
-          <p className="text-[22px] leading-[1.45] tracking-[-0.015em] text-ink sm:text-[26px]">{lead}</p>
-          <div className="mt-6 space-y-5 text-[16px] leading-[1.7] text-muted">
-            {rest.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
-          </div>
+          <p className="text-[22px] leading-[1.45] tracking-[-0.015em] text-ink sm:text-[26px]">{about}</p>
         </Reveal>
 
         <Reveal delay={80}>
@@ -39,14 +32,9 @@ export function About() {
       </div>
 
       <Reveal className="mt-16 sm:mt-24">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-10">
-          <h3 className="text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[30px]">
-            Off the clock
-          </h3>
-          <p className="max-w-[340px] text-[15px] leading-relaxed text-muted md:text-right">
-            Trading, training and tracks. A few things that aren&apos;t on the résumé.
-          </p>
-        </div>
+        <h3 className="text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[30px]">
+          Outside work
+        </h3>
 
         <ul className="mt-8 grid gap-3 md:grid-cols-3">
           {offClock.map((item) => (
@@ -59,7 +47,6 @@ export function About() {
                   <h4 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">{item.title}</h4>
                   <span className="label text-[10.5px]">{item.status}</span>
                 </div>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{item.body}</p>
                 {item.id === "dj" ? (
                   <DjPlayButton />
                 ) : item.hint ? (

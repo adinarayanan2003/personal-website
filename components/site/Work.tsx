@@ -1,23 +1,15 @@
 import { AlsoBuilt } from "@/components/site/AlsoBuilt";
-import { WorkStack } from "@/components/site/WorkStack";
-import { SectionHeading } from "@/components/ui/SectionHeading";
+import { WorkGrid } from "@/components/site/WorkGrid";
 import { moreProjects, projects } from "@/lib/data";
 
 export function Work() {
   return (
-    <section id="work" aria-labelledby="work-title" className="page-x pt-24 sm:pt-32">
-      <SectionHeading
-        id="work-title"
-        title={
-          <>
-            Agents at Oracle, a startup,
-            <br className="hidden sm:block" /> and an OS from scratch.
-          </>
-        }
-        aside="The Oracle projects are internal tools, so each one is drawn as a live diagram of how it works. Hover to play with them."
-      />
+    <section id="work" aria-labelledby="work-title" className="page-x pt-16 sm:pt-24">
+      <h2 id="work-title" className="sr-only">
+        Work
+      </h2>
 
-      <WorkStack projects={projects} />
+      <WorkGrid projects={projects} />
       <AlsoBuilt items={moreProjects} />
     </section>
   );
