@@ -141,7 +141,10 @@ export function DeepDive({ project, next }: { project: Project; next: Project })
                 ))}
               </div>
             ) : (
-              <p className="max-w-[460px] text-[16.5px] leading-[1.7] text-ink-2">{project.how}</p>
+              <p className="max-w-[460px] text-[16.5px] leading-[1.7] text-ink-2">
+                {project.summary}
+                {project.outcome ? <span className="text-accent-hi"> {project.outcome}.</span> : null}
+              </p>
             )}
             <p className="mt-6 text-[14px] text-faint">
               Built with <span className="text-ink-2">{joinWords(project.tech)}</span>.

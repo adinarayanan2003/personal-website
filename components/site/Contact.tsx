@@ -27,8 +27,7 @@ export function Contact() {
                 Get in touch
               </h2>
               <p className="mt-6 max-w-[440px] text-[16.5px] leading-relaxed text-ink-2">
-                Working on AI systems, databases or video, or just want to talk running or music? Email is
-                the fastest way to reach me.
+                Email is the fastest way to reach me.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">

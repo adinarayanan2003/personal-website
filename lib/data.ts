@@ -20,8 +20,6 @@ export type Project = {
   sceneLabel: string;
   /** What the pointer does in the diagram. */
   hint?: string;
-  /** How it works, in two or three plain sentences. */
-  how?: string;
   href?: string;
   /** Deep dive at /work/[slug]: the diagram plays step by step as these scroll past. */
   dive?: DiveStep[];
@@ -54,7 +52,6 @@ export type OffClock = {
   id: string;
   title: string;
   status: string;
-  body: string;
   scene: SceneName;
   sceneLabel: string;
   hint?: string;
@@ -66,11 +63,10 @@ export const site = {
   /** One entry per line on the hero and the OG image. */
   headline: ["Adi Narayanan.", "Founder and engineer."],
   intro:
-    "I'm working on a new startup, still in stealth. Before this I founded Owly, which turns a single brief into a finished video ad, and spent two years at Oracle on database internals and AI agents. Away from the keyboard I'm at the gym, out on a run, or now and then behind the decks.",
+    "I'm working on a new startup, still in stealth. Before this I founded Owly and spent two years at Oracle on database internals and AI agents.",
   description:
     "Founder and engineer in Bengaluru, now building a startup in stealth. Previously founded Owly (AI video for ad campaigns) and spent two years at Oracle on database internals and AI agents.",
   location: "Bengaluru, India",
-  coordinates: "12.97°N 77.59°E",
   timeZone: "Asia/Kolkata",
   email: "adinarayanan2003@gmail.com",
   url:
@@ -102,52 +98,8 @@ const VIDEO_LABEL =
 const EXPOS_LABEL =
   "Animated diagram: a page table maps virtual pages to physical memory frames, with page faults filling free frames.";
 
-export const featured: (Project & { cta: string; target: string })[] = [
-  {
-    slug: "subcompiq-hero",
-    title: "SubcompIQ",
-    label: "Oracle",
-    summary: "Multi-agent Graph RAG that predicts a bug's problem type and sub-component. Cut triage time by 30%.",
-    tech: ["LangChain", "Graph RAG", "Python"],
-    scene: "subcompiq",
-    sceneLabel: SUBCOMPIQ_LABEL,
-    cta: "See the work",
-    target: "#work",
-  },
-  {
-    slug: "agentic-video-hero",
-    title: "Agentic Video Editor",
-    label: "AI video",
-    summary: "An open-source video editor turned into an agent service. Edit video with plain-language commands over MCP.",
-    tech: ["MCP", "HTTP", "Python"],
-    scene: "video",
-    sceneLabel: VIDEO_LABEL,
-    cta: "See the work",
-    target: "#work",
-  },
-  {
-    slug: "diag-ai-hero",
-    title: "DIAG AI",
-    label: "Oracle",
-    summary: "Layered agents that read the logs, pull out the key errors and find the components involved.",
-    tech: ["LangGraph", "Python", "Oracle DB"],
-    scene: "diag",
-    sceneLabel: DIAG_LABEL,
-    cta: "See the work",
-    target: "#work",
-  },
-  {
-    slug: "owly-hero",
-    title: "Owly",
-    label: "Founder · 2025 – 2026",
-    summary: "The startup before this one: AI workflows that take an ad campaign from a single brief to a published video.",
-    tech: OWLY_TECH,
-    scene: "owly",
-    sceneLabel: OWLY_LABEL,
-    cta: "See the work",
-    target: "#work",
-  },
-];
+/** Slugs of the projects shown in the hero carousel, in order. */
+const FEATURED = ["subcompiq", "agentic-video-editor", "diag-ai", "owly"];
 
 export const projects: Project[] = [
   {
@@ -169,7 +121,6 @@ export const projects: Project[] = [
     scene: "subcompiq",
     sceneLabel: SUBCOMPIQ_LABEL,
     hint: "Hover a node",
-    how: "A new bug comes in and the agents read it. They walk a graph of past bugs and components to find related cases, and the bug lands on the sub-component most likely to own it.",
   },
   {
     slug: "diag-ai",
@@ -185,7 +136,6 @@ export const projects: Project[] = [
     scene: "diag",
     sceneLabel: DIAG_LABEL,
     hint: "Hover the logs to pause",
-    how: "Logs from a failing run stream through the first layer, which pulls out the key errors and drops the noise. The second layer works out which components are involved.",
   },
   {
     slug: "owly",
@@ -206,12 +156,11 @@ export const projects: Project[] = [
     title: "Owly",
     label: "Founder · 2025 – 2026",
     summary:
-      "The startup before this one. AI workflows that take an ad campaign from a single brief to storyboards, video ads and social posts.",
+      "AI workflows that take an ad campaign from a single brief to storyboards, video ads and social posts.",
     tech: OWLY_TECH,
     scene: "owly",
     sceneLabel: OWLY_LABEL,
     hint: "Hover a frame",
-    how: "It starts with research into the audience and the ads that already work for them. An AI editor then takes requests in plain words, like motion graphics, trims, color grading or B-roll, and whatever worked feeds the next campaign.",
     href: OWLY_HREF,
   },
   {
@@ -232,7 +181,6 @@ export const projects: Project[] = [
     scene: "video",
     sceneLabel: VIDEO_LABEL,
     hint: "Move across to scrub",
-    how: "The editor runs as an MCP service over HTTP. An agent sends commands like trim, cut, add a title or change the color, each one lands on the timeline, and then the cut exports.",
   },
   {
     slug: "expos",
@@ -253,9 +201,10 @@ export const projects: Project[] = [
     scene: "expos",
     sceneLabel: EXPOS_LABEL,
     hint: "Hover a memory frame",
-    how: "It has a kernel, a BIOS and user programs. Every process runs in virtual memory with its own page table, and a miss raises a page fault that finds a free frame and updates the table.",
   },
 ];
+
+export const featured: Project[] = FEATURED.flatMap((slug) => projects.find((p) => p.slug === slug) ?? []);
 
 export const moreProjects: Project[] = [
   {
@@ -339,7 +288,7 @@ export const eras: Era[] = [
     to: 2026.85,
     lane: 1,
     tone: "warm",
-    body: "AI workflows that take an ad campaign from a single brief to a published video.",
+    body: "My first startup. AI video for ad campaigns.",
     href: OWLY_HREF,
   },
   {
@@ -362,16 +311,14 @@ export const offClock: OffClock[] = [
     id: "trading",
     title: "Attention trading",
     status: "Past",
-    body: "Something I used to do. Ask me about it.",
     scene: "trading",
     sceneLabel: "Animated pixel chart: candles scroll across an attention index, with a crosshair on hover.",
     hint: "Hover the chart",
   },
   {
     id: "fitness",
-    title: "Fitness",
+    title: "Gym and running",
     status: "Ongoing",
-    body: "Gym and running.",
     scene: "fitness",
     sceneLabel: "Animated pixel figure that switches between running on a track and a barbell squat.",
     hint: "Hover to sprint",
@@ -380,18 +327,14 @@ export const offClock: OffClock[] = [
     id: "dj",
     title: "DJing",
     status: "Sometimes",
-    body: "Sometimes I get behind the decks.",
     scene: "dj",
     sceneLabel: "Animated pixel DJ setup: two spinning records, a mixer with bouncing levels and a scrolling waveform.",
     hint: "Move to ride the crossfader",
   },
 ];
 
-export const about = [
-  "I care about systems that hold up at scale, whether that's a database engine, an agent that triages real bugs or a pipeline that turns a brief into a finished ad.",
-  "I spent two years at Oracle on RDBMS internals and AI diagnostics. Before that I was a core developer on a decentralized protocol on Ethereum and Arweave. Then I founded Owly, where the agent and video work came together. Now I'm on a new startup, still in stealth.",
-  "I studied computer science at NIT Calicut. I like shipping early, measuring what changed and fixing it fast.",
-];
+export const about =
+  "I started in systems: an operating system in college, then database internals at Oracle. The agents came next, and Owly is where the agent work and the video work came together.";
 
 export const stack: { group: string; items: string[] }[] = [
   { group: "Languages", items: ["Python", "C++", "C", "SQL", "TypeScript", "JavaScript"] },
