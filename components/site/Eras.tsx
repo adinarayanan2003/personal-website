@@ -108,7 +108,7 @@ export function Eras({ eras }: { eras: Era[] }) {
                 </p>
                 <p className="label text-[10.5px]">{era.kicker}</p>
               </div>
-              <h3 className="mt-4 text-[20px] font-semibold tracking-[-0.02em] text-ink">
+              <h3 className="mt-4 text-[18px] font-semibold leading-snug tracking-[-0.02em] text-ink">
                 {era.href ? (
                   <a
                     href={era.href}

@@ -7,28 +7,29 @@ import type { Project } from "@/lib/data";
 import { cn, joinWords } from "@/lib/utils";
 
 /**
- * Main projects, two to a row from md up: diagram on top, copy underneath.
+ * Main projects, two to a row from lg up: diagram on top, copy underneath.
  * An odd one left over at the end spans the row, with the diagram beside the copy.
  */
 export function WorkGrid({ projects }: { projects: Project[] }) {
   return (
-    <ol className="grid gap-5 md:grid-cols-2">
+    <ol className="grid gap-5 lg:grid-cols-2">
       {projects.map((project, i) => {
         const wide = projects.length % 2 === 1 && i === projects.length - 1;
 
         return (
-          <li key={project.slug} className={cn(wide && "md:col-span-2")}>
+          <li key={project.slug} className={cn(wide && "lg:col-span-2")}>
             <article
               aria-labelledby={`${project.slug}-title`}
               className={cn(
                 "px-frame px-lg flex h-full flex-col overflow-hidden bg-panel",
-                wide && "md:grid md:grid-cols-2",
+                // The split sits where the gap between the cards above does (half the 20px gap).
+                wide && "lg:grid lg:grid-cols-[calc(50%-10px)_minmax(0,1fr)]",
               )}
             >
               <div
                 className={cn(
                   "relative aspect-[16/10] border-b border-line",
-                  wide && "md:aspect-auto md:min-h-[360px] md:border-b-0 md:border-r",
+                  wide && "lg:aspect-auto lg:min-h-[360px] lg:border-b-0 lg:border-r",
                 )}
               >
                 <PixelScene name={project.scene} label={project.sceneLabel} className="absolute inset-0" />
@@ -64,7 +65,7 @@ export function WorkGrid({ projects }: { projects: Project[] }) {
                   ) : null}
                 </div>
 
-                <div className="mt-auto flex flex-wrap items-end justify-between gap-x-6 gap-y-2 pt-7 text-[13.5px] leading-relaxed">
+                <div className="mt-auto space-y-2 pt-7 text-[13.5px] leading-relaxed">
                   <p className="text-faint">
                     Built with <span className="text-ink-2">{joinWords(project.tech)}</span>.
                   </p>

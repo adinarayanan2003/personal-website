@@ -9,8 +9,8 @@ export function Footer() {
   return (
     <footer className="page-x pb-10 pt-16 sm:pt-20">
       <div className="flex flex-col gap-6 border-t border-line pt-8 text-[13.5px] text-muted md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-4">
-          <p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <p className="whitespace-nowrap">
             © {year} {site.fullName}
           </p>
           <ThemeSwatches />

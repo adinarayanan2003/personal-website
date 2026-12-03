@@ -99,11 +99,11 @@ export function AlsoBuilt({ items }: { items: Project[] }) {
                 onBlur={() => setHovered(null)}
                 onClick={() => !finePointer && setOpen(expanded ? null : i)}
                 className={cn(
-                  "group grid w-full gap-x-8 gap-y-2 py-5 text-left transition-colors md:grid-cols-[260px_minmax(0,1fr)_auto] md:items-center",
+                  "group grid w-full gap-x-8 gap-y-2 py-5 text-left transition-colors md:grid-cols-[260px_minmax(0,1fr)_auto] md:items-baseline",
                   finePointer ? "cursor-default" : "cursor-pointer",
                 )}
               >
-                <span className="flex items-baseline gap-3">
+                <span className="flex flex-col gap-1">
                   <span
                     className={cn(
                       "text-[17px] font-medium tracking-[-0.01em] transition-colors",

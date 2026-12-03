@@ -19,7 +19,7 @@ export function Contact() {
           <PixelField originX={0.86} originY={0.62} radius={0.6} intensity={0.82} seed={23} mask="contact" className="-z-10" />
 
           <div className="p-6 pb-36 sm:p-10 sm:pb-44 lg:min-h-[460px] lg:p-14">
-            <div className="flex h-full max-w-[520px] flex-col lg:min-h-[352px]">
+            <div className="flex h-full max-w-[560px] flex-col lg:min-h-[352px]">
               <h2
                 id="contact-title"
                 className="text-[44px] font-semibold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[64px]"
