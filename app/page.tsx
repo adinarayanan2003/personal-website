@@ -4,7 +4,8 @@ import { ErasSection } from "@/components/site/ErasSection";
 import { Footer } from "@/components/site/Footer";
 import { Hero } from "@/components/site/Hero";
 import { SectionRail } from "@/components/site/SectionRail";
-import { Work } from "@/components/site/Work";
+import { AlsoBuiltSection, WorkGridSection } from "@/components/site/Work";
+import { World } from "@/components/world/World";
 import { site } from "@/lib/data";
 
 const personJsonLd = {
@@ -24,8 +25,16 @@ export default function Home() {
   return (
     <>
       <main id="main">
-        <Hero />
-        <Work />
+        {/* The flight through the main projects; the flat hero and grid stand in without WebGL. */}
+        <World
+          fallback={
+            <>
+              <Hero />
+              <WorkGridSection />
+            </>
+          }
+        />
+        <AlsoBuiltSection />
         <ErasSection />
         <About />
         <Contact />
