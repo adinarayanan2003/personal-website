@@ -8,18 +8,26 @@ import { pulse } from "@/lib/dj";
 import { createValueNoise } from "@/lib/pixel";
 import { THEMES, getTheme } from "@/lib/theme";
 
-import { V, smooth, type Place, type PlaceKit } from "./kit";
+import { V, clamp01, smooth, type Place, type PlaceKit } from "./kit";
 import { diag } from "./places/diag";
 import { expos } from "./places/expos";
 import { owly } from "./places/owly";
 import { subcompiq } from "./places/subcompiq";
 import { video } from "./places/video";
-import type { Beat } from "./timeline";
+import { STEP_SECONDS, type Beat } from "./timeline";
+
+/** Playing by itself: seconds to arrive, the part of each step spent holding still, and the hold at the end. */
+const ARRIVE = 1.4;
+const HOLD = 0.22;
+const END_HOLD = 2.4;
+/** After stepping by hand, how long without input before it plays on by itself. */
+const IDLE_MS = 7000;
 
 /**
  * The homepage world: one scene the camera flies through as the page scrolls. It opens
- * over a voxel landscape, then visits each project, built as a place, one story step per
- * screen of scrolling, and finally rises over the whole route.
+ * over a voxel landscape, visits each project (built as a place) one screen apart, and
+ * finally rises over the whole route. Parked at a project, its story plays by itself and
+ * stops at the end, or follows the visitor stepping through it sideways (see step()).
  *
  * Client only, and loaded with import() so three.js stays out of the first paint.
  */
@@ -47,19 +55,31 @@ export type WorldOptions = {
   onFail: () => void;
 };
 
-export function createWorld(o: WorldOptions): () => void {
+/** What the page can ask of the world. */
+export type WorldHandle = {
+  dispose: () => void;
+  /**
+   * Step the story of the project the camera is parked at. Returns "next" or "prev" when
+   * that would go past either end, so the page can scroll on to the neighbouring project,
+   * and "none" when the camera isn't parked at a project.
+   */
+  step: (dir: 1 | -1) => "ok" | "next" | "prev" | "none";
+};
+
+export function createWorld(o: WorldOptions): WorldHandle {
+  const none: WorldHandle = { dispose: () => {}, step: () => "none" };
   // Check first: three.js logs an error of its own when it can't get a context.
   const probe = document.createElement("canvas");
   if (!probe.getContext("webgl2") && !probe.getContext("webgl")) {
     o.onFail();
-    return () => {};
+    return none;
   }
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   } catch {
     o.onFail();
-    return () => {};
+    return none;
   }
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -67,7 +87,11 @@ export function createWorld(o: WorldOptions): () => void {
   const th = THEMES[getTheme()];
   const pal = th.scene;
   const col = (hex: string) => new THREE.Color(hex);
-  const hot = (hex: string, k: number) => col(hex).multiplyScalar(k);
+  // Light themes (paper) can't glow: light on light just washes out. There, the scene is
+  // lit softly, the landscape runs from paper to deep teal, and the "glowing" pieces are
+  // drawn in their own strong colour instead.
+  const light = th.scheme === "light";
+  const hot = (hex: string, k: number) => col(hex).multiplyScalar(light ? Math.min(1, k) : k);
   const BG = col(th.css.bg);
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.5 : 1.75));
@@ -77,19 +101,19 @@ export function createWorld(o: WorldOptions): () => void {
 
   const scene = new THREE.Scene();
   scene.background = BG;
-  scene.fog = new THREE.FogExp2(BG, 0.0095);
+  scene.fog = new THREE.FogExp2(BG, light ? 0.0062 : 0.0095);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 700);
-  scene.add(new THREE.HemisphereLight(col(pal[12]), col(pal[2]), 0.9));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.9);
+  scene.add(light ? new THREE.HemisphereLight(0xffffff, col(pal[9]), 0.7) : new THREE.HemisphereLight(col(pal[12]), col(pal[2]), 0.9));
+  const sun = new THREE.DirectionalLight(0xffffff, light ? 1.35 : 1.9);
   sun.position.set(-40, 80, 30);
   scene.add(sun);
 
   const cube = new THREE.BoxGeometry(1, 1, 1);
-  const kit: PlaceKit = { scene, pal, col, hot, cube, narrow };
+  const kit: PlaceKit = { scene, pal, col, hot, cube, narrow, light, glowScale: light ? 0.15 : 1 };
   const places = PLACES.map((p) => p.build(kit, p.at.clone()));
   // A pool of light under each place, so the ground beneath it glows.
   for (const p of places) {
-    const l = new THREE.PointLight(col(pal[4]), 480, 120, 1.5);
+    const l = new THREE.PointLight(col(pal[4]), light ? 120 : 480, 120, 1.5);
     l.position.set(p.anchor.x, 24, p.anchor.z);
     scene.add(l);
   }
@@ -111,7 +135,17 @@ export function createWorld(o: WorldOptions): () => void {
     for (let i = 0; i < count; i++) m.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], i * 16);
   }
   scene.add(terrain);
-  const ramp = [pal[9], pal[2], pal[3], pal[4]].map(col);
+  // On paper, a floor under the columns so the gaps between them read as grout, not as
+  // slivers of bright sky. (Dark themes get that for free from the dark background.)
+  const floor = light
+    ? new THREE.Mesh(new THREE.PlaneGeometry(NX * CELL, NZ * CELL), new THREE.MeshLambertMaterial({ color: col(pal[3]) }))
+    : null;
+  if (floor) {
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0.05;
+    scene.add(floor);
+  }
+  const ramp = (light ? [pal[9], pal[3], pal[4], pal[5]] : [pal[9], pal[2], pal[3], pal[4]]).map(col);
   const noiseA = createValueNoise(11);
   const noiseB = createValueNoise(29);
   const tint = new THREE.Color();
@@ -163,30 +197,68 @@ export function createWorld(o: WorldOptions): () => void {
   const wrap = (v: number, size: number, centre: number) => centre - size / 2 + ((((v - centre + size / 2) % size) + size) % size);
 
   // ── The route ──────────────────────────────────────────────────────────────
+  // Scrolling moves between beats. At a project, its story moves the camera through that
+  // place's own shots: the arrival, then one per step.
   const beats = o.beats;
-  const cams: THREE.Vector3[] = [];
-  const looks: THREE.Vector3[] = [];
-  const firstStep: Record<string, number> = {};
-  beats.forEach((b, i) => {
-    if (b.kind === "hero") {
-      cams.push(V(6, 40, 118));
-      // On wide screens the opening shot looks a little left, so the first place sits in the open right third.
-      looks.push(V(narrow ? 0 : -24, 18, -60));
-    } else if (b.kind === "outro") {
-      // Pull up and back from the last place, the route behind it fading into the fog.
-      cams.push(V(44, 78, -690));
-      looks.push(V(4, 6, -566));
-    } else {
-      const p = places.find((x) => x.slug === b.slug)!;
-      // A step without a view of its own (the copy grew a step) holds the last one.
-      const v = p.views[Math.min(p.views.length - 1, b.kind === "arrive" ? 0 : b.step! + 1)];
-      cams.push(v.cam.clone());
-      looks.push(v.look.clone());
-      if (b.kind === "step" && b.step === 0) firstStep[p.slug] = i;
-    }
+  type Story = {
+    place: Place;
+    beat: number;
+    steps: number;
+    /** Where the story is: -1 at the arrival shot, 0 at the first step, and so on. */
+    s: number;
+    /** Clock for playing by itself, in steps. */
+    clock: number;
+    /** Playing forward, or winding back to the start to play again. */
+    rewinding: boolean;
+    /** Seconds held on the last step before winding back. */
+    held: number;
+    /** Set when the visitor steps by hand; the story follows it, then plays on by itself after a pause. */
+    target: number | null;
+    touchedAt: number;
+    cams: THREE.CatmullRomCurve3;
+    looks: THREE.CatmullRomCurve3;
+    captions: HTMLElement[] | null;
+    dots: HTMLElement[] | null;
+  };
+  const stories: Story[] = [];
+  beats.forEach((bt, i) => {
+    if (bt.kind !== "place") return;
+    const place = places.find((x) => x.slug === bt.slug);
+    if (!place) return;
+    stories.push({
+      place,
+      beat: i,
+      steps: bt.steps,
+      s: -1,
+      clock: -1,
+      rewinding: false,
+      held: 0,
+      target: null,
+      touchedAt: 0,
+      cams: new THREE.CatmullRomCurve3(place.views.map((v) => v.cam), false, "centripetal"),
+      looks: new THREE.CatmullRomCurve3(place.views.map((v) => v.look), false, "centripetal"),
+      captions: null,
+      dots: null,
+    });
   });
-  const camPath = new THREE.CatmullRomCurve3(cams, false, "centripetal");
-  const lookPath = new THREE.CatmullRomCurve3(looks, false, "centripetal");
+  const storyAt = (i: number) => stories.find((st) => st.beat === i);
+  const HERO = { cam: V(6, 40, 118), look: V(narrow ? 0 : -24, 18, -60) };
+  // Pull up and back from the last place, the route behind it fading into the fog.
+  const OUTRO = { cam: V(44, 78, -690), look: V(4, 6, -566) };
+  /** The camera for a beat, given where its story is. */
+  const pose = (i: number, cam: THREE.Vector3, look: THREE.Vector3) => {
+    const bt = beats[i];
+    const st = storyAt(i);
+    if (bt.kind === "hero" || !st) {
+      cam.copy(bt.kind === "outro" ? OUTRO.cam : HERO.cam);
+      look.copy(bt.kind === "outro" ? OUTRO.look : HERO.look);
+      return;
+    }
+    // A step without a shot of its own (the copy grew a step) holds the last one.
+    const u = clamp01((st.s + 1) / Math.max(1, st.place.views.length - 1));
+    st.cams.getPoint(u, cam);
+    st.looks.getPoint(u, look);
+  };
 
   // ── Pinned labels ──────────────────────────────────────────────────────────
   const tags = places.flatMap((p) =>
@@ -203,9 +275,9 @@ export function createWorld(o: WorldOptions): () => void {
   // ── Glow ───────────────────────────────────────────────────────────────────
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const BLOOM = narrow ? 0.7 : 0.85;
-  // A high threshold, so only the glowing pieces bloom, not lit surfaces.
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM, 0.55, 0.74);
+  const BLOOM = light ? 0.2 : narrow ? 0.7 : 0.85;
+  // A high threshold, so only the glowing pieces bloom, not lit surfaces; on paper, nothing does.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM, 0.55, light ? 1.05 : 0.74);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -238,6 +310,10 @@ export function createWorld(o: WorldOptions): () => void {
 
   const at = new THREE.Vector3();
   const look = new THREE.Vector3();
+  const camA = new THREE.Vector3();
+  const camB = new THREE.Vector3();
+  const lookA = new THREE.Vector3();
+  const lookB = new THREE.Vector3();
   const proj = new THREE.Vector3();
   let raf = 0;
   let then = performance.now();
@@ -256,8 +332,61 @@ export function createWorld(o: WorldOptions): () => void {
     const t = reduce ? 0 : (now - start) / 1000;
     b += (beatAt() - b) * (reduce ? 1 : 1 - Math.exp(-dt * 4.5));
 
-    camPath.getPoint(b / last, at);
-    lookPath.getPoint(b / last, look);
+    // Stories first, since they move the camera. The one the camera is parked at plays on
+    // a loop: a short hold on each step, then the move to the next; a longer hold at the
+    // end, then it winds back and plays again. Stepping by hand takes over, and it plays
+    // on by itself after a few seconds without input. The others go back to their arrival
+    // once the camera is well away.
+    const parked = Math.round(b);
+    const isParked = Math.abs(b - parked) < 0.35;
+    for (const st of stories) {
+      const d = Math.abs(b - st.beat);
+      const end = st.steps - 1;
+      if (isParked && st.beat === parked) {
+        if (st.target !== null) {
+          st.s += (st.target - st.s) * (1 - Math.exp(-dt * 3));
+          if (!reduce && now - st.touchedAt > IDLE_MS) {
+            st.clock = st.target;
+            st.target = null;
+          }
+        } else if (!reduce) {
+          if (st.rewinding) {
+            st.s += (-1 - st.s) * (1 - Math.exp(-dt * 2.4));
+            if (st.s < -0.97) {
+              st.s = st.clock = -1;
+              st.rewinding = false;
+            }
+          } else if (st.clock >= end) {
+            st.s = end;
+            st.held += dt;
+            if (st.held > END_HOLD) {
+              st.held = 0;
+              st.rewinding = true;
+            }
+          } else {
+            st.clock = Math.min(end, st.clock + dt / (st.clock < 0 ? ARRIVE : STEP_SECONDS));
+            const whole = Math.floor(st.clock);
+            st.s = whole + smooth(HOLD, 1, st.clock - whole);
+          }
+        }
+      } else if (d > 1.1) {
+        st.s = st.clock = -1;
+        st.target = null;
+        st.rewinding = false;
+        st.held = 0;
+      }
+      if (d < 1.6) st.place.update(st.s, t, dt);
+    }
+
+    // The camera dwells at each beat and only travels through the middle of the scroll
+    // between two, rising on the way like a flight.
+    const i0 = Math.min(last - 1, Math.floor(b));
+    const g = smooth(0.18, 0.82, b - i0);
+    pose(i0, camA, lookA);
+    pose(i0 + 1, camB, lookB);
+    at.copy(camA).lerp(camB, g);
+    at.y += Math.sin(Math.PI * g) * 22;
+    look.copy(lookA).lerp(lookB, g);
     camera.position.set(at.x + lean.x * 4, at.y - lean.y * 2.5, at.z);
     camera.lookAt(look);
 
@@ -265,6 +394,7 @@ export function createWorld(o: WorldOptions): () => void {
       lastTerrain = now;
       terrainAt.set(look.x, 0, look.z);
       buildTerrain(t, look.x, look.z);
+      floor?.position.set(look.x, 0.05, look.z);
     }
     for (let i = 0; i < dustN; i++) {
       dustPos[i * 3] = wrap(dustBase[i * 3], DUST.w, look.x);
@@ -272,13 +402,6 @@ export function createWorld(o: WorldOptions): () => void {
       dustPos[i * 3 + 2] = wrap(dustBase[i * 3 + 2], DUST.d, look.z);
     }
     dustGeo.attributes.position.needsUpdate = true;
-
-    // Each place runs its story only while the camera is near it.
-    places.forEach((p) => {
-      if (firstStep[p.slug] === undefined) return;
-      const phase = b - firstStep[p.slug];
-      if (phase > -3.5 && phase < p.views.length + 1.5) p.update(phase, t, dt);
-    });
 
     const beat = reduce ? 0 : pulse();
     bloom.strength = BLOOM + beat * 0.5;
@@ -300,13 +423,29 @@ export function createWorld(o: WorldOptions): () => void {
       // Faded panels stay in the page for screen readers and the Tab key; they just can't be clicked.
       el.style.pointerEvents = op > 0.5 ? "auto" : "none";
     });
+    // Each project's step captions and dots follow its story.
+    for (const st of stories) {
+      if (Math.abs(b - st.beat) > 0.6) continue;
+      const panel = o.panels()[st.beat];
+      if (!panel) continue;
+      st.captions ??= [...panel.querySelectorAll<HTMLElement>("[data-step]")];
+      st.dots ??= [...panel.querySelectorAll<HTMLElement>("[data-dot]")];
+      const cur = Math.max(0, st.s);
+      st.captions.forEach((c, j) => {
+        const op = 1 - smooth(0.3, 0.5, Math.abs(cur - j));
+        c.style.opacity = op.toFixed(3);
+        c.style.transform = `translateY(${((j - cur) * 10).toFixed(1)}px)`;
+      });
+      st.dots.forEach((dot, j) => (dot.dataset.on = String(Math.round(cur) === j)));
+    }
+
     const w = o.mount.clientWidth;
     const h = o.mount.clientHeight;
     tags.forEach(({ el, tag, place }) => {
-      const phase = b - firstStep[place.slug];
+      const st = stories.find((x) => x.place === place);
+      if (!st) return;
       // Only while the camera is at this place.
-      const near = smooth(-1.4, -0.9, phase) * (1 - smooth(place.views.length - 1.6, place.views.length - 1.1, phase));
-      const show = tag.show(phase) * near;
+      const show = tag.show(st.s) * (1 - smooth(0.3, 0.6, Math.abs(b - st.beat)));
       if (show < 0.01) {
         el.style.opacity = "0";
         return;
@@ -330,7 +469,22 @@ export function createWorld(o: WorldOptions): () => void {
   document.addEventListener("visibilitychange", onVisibility);
   raf = requestAnimationFrame(frame);
 
-  return () => {
+  const step: WorldHandle["step"] = (dir) => {
+    const i = Math.round(b);
+    const st = storyAt(i);
+    if (!st || Math.abs(b - i) > 0.4) return "none";
+    const current = st.target ?? Math.round(st.s);
+    const next = current + dir;
+    if (next > st.steps - 1) return "next";
+    if (next < 0 && current <= 0) return "prev";
+    st.target = Math.max(0, next);
+    st.touchedAt = performance.now();
+    st.rewinding = false;
+    st.held = 0;
+    return "ok";
+  };
+
+  const dispose = () => {
     cancelAnimationFrame(raf);
     ro.disconnect();
     window.removeEventListener("pointermove", onPointer);
@@ -350,4 +504,6 @@ export function createWorld(o: WorldOptions): () => void {
     renderer.dispose();
     renderer.domElement.remove();
   };
+
+  return { dispose, step };
 }

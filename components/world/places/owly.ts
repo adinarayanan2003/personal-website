@@ -58,7 +58,8 @@ export function owly(kit: PlaceKit, anchor: THREE.Vector3): Place {
     }),
   ];
   const frameGeo = new THREE.PlaneGeometry(1, 1);
-  const DIM = 0.7; // keeps the pictures' whites under the bloom threshold
+  // On dark themes this keeps the pictures' whites under the bloom threshold; paper has no bloom to avoid.
+  const DIM = kit.light ? 1 : 0.7;
   const frames = pictures.map((map, i) => {
     const mat = new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, color: new THREE.Color(DIM, DIM, DIM) });
     const m = new THREE.Mesh(frameGeo, mat);

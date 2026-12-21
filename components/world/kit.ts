@@ -5,11 +5,18 @@ export type PlaceKit = {
   scene: THREE.Scene;
   /** Scene palette of the active theme: [_, GRID, T1, T2, T3, T4, W1, W2, W3, N1, N2, N3, INK]. */
   pal: readonly string[];
-  /** A colour; `hot` scales it past 1 so the bloom picks it up and it glows. */
+  /**
+   * A colour; `hot` scales it past 1 so the bloom picks it up and it glows. On a light
+   * theme there is (almost) no glow: hot colours stay their own strong ink colour.
+   */
   col: (hex: string) => THREE.Color;
   hot: (hex: string, k: number) => THREE.Color;
   cube: THREE.BoxGeometry;
   narrow: boolean;
+  /** A light theme (paper): pictures at full strength, glow scaled right down. */
+  light: boolean;
+  /** Multiplies every solid's self-glow; light themes turn it nearly off so surfaces don't wash out. */
+  glowScale: number;
 };
 
 /** A label pinned to a point in the world, shown while `show` is above 0. */
@@ -66,7 +73,7 @@ export function solid(kit: PlaceKit, hex: string, size: number | [number, number
   const c = kit.col(hex);
   const m = new THREE.Mesh(
     kit.cube,
-    new THREE.MeshStandardMaterial({ color: c, emissive: c.clone(), emissiveIntensity: glow, roughness: 0.55, metalness: 0.15 }),
+    new THREE.MeshStandardMaterial({ color: c, emissive: c.clone(), emissiveIntensity: glow * kit.glowScale, roughness: 0.55, metalness: 0.15 }),
   );
   if (Array.isArray(size)) m.scale.set(...size);
   else m.scale.setScalar(size);
@@ -91,7 +98,7 @@ export function setGlow(m: THREE.Mesh, glow: number, hex?: string, kit?: PlaceKi
     mat.color.copy(c);
     mat.emissive.copy(c);
   }
-  mat.emissiveIntensity = glow;
+  mat.emissiveIntensity = glow * (kit?.glowScale ?? 1);
 }
 
 /** A thin glowing rod, for beams and trails; place it with between(). */

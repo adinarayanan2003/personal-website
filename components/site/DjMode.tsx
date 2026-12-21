@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+
+import { usePathname } from "next/navigation";
 
 import { BeatMakerButton } from "@/components/site/BeatMaker";
-import { BPM, bands, getBpm, isOn, pulse, stop, subscribe, toggle } from "@/lib/dj";
+import { BPM, bands, getBpm, isOn, pulse, start, stop, subscribe, toggle } from "@/lib/dj";
 import { hexToRGBA32 } from "@/lib/pixel";
 import { getTheme, theme } from "@/lib/theme";
 
@@ -32,6 +34,7 @@ export function useDjOn() {
 export function DjMode() {
   const playing = useDjOn();
   const bpm = useSyncExternalStore(subscribe, getBpm, () => BPM);
+  const { armed, mute } = useAutoplay(usePathname() === "/");
 
   useEffect(() => {
     let last = "";
@@ -58,13 +61,14 @@ export function DjMode() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (!playing) return null;
+  if (!playing) return armed ? <Armed onMute={mute} /> : null;
   return (
     <>
       <Spectrum />
       <div className="fade-in pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
         <div
           role="status"
+          data-dj-control
           className="glass px-frame px-sm pointer-events-auto flex h-10 items-center gap-3 pl-4 pr-1.5 font-mono text-[11.5px] uppercase tracking-[0.1em] text-ink-2 [--frame:var(--color-line-2)]"
         >
           <BeatDot />
@@ -81,6 +85,110 @@ export function DjMode() {
         </div>
       </div>
     </>
+  );
+}
+
+const AUTOPLAY_KEY = "dj-autoplay";
+
+const readOff = () => {
+  try {
+    // An older version remembered "off" for good; it's per visit now.
+    localStorage.removeItem(AUTOPLAY_KEY);
+    return sessionStorage.getItem(AUTOPLAY_KEY) === "off";
+  } catch {
+    return false;
+  }
+};
+const remember = (v: "on" | "off") => {
+  try {
+    if (v === "off") sessionStorage.setItem(AUTOPLAY_KEY, "off");
+    else sessionStorage.removeItem(AUTOPLAY_KEY);
+  } catch {
+    // Not remembered; harmless.
+  }
+};
+
+/**
+ * On the homepage, the set starts on the visitor's first click, tap or keypress. Browsers
+ * don't allow sound before one, and scrolling doesn't count, so until then it's "armed"
+ * and a small pill says so. Stopping or muting it holds for the rest of the visit.
+ */
+function useAutoplay(enabled: boolean) {
+  const [armed, setArmed] = useState(false);
+  const disarmRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    if (!enabled) return;
+    let auto = false; // the current set was started by this hook
+    let was = isOn();
+    const unsubscribe = subscribe(() => {
+      const now = isOn();
+      if (was && !now && auto) remember("off");
+      if (!was && now && !auto) remember("on");
+      if (now) disarmRef.current(); // started some other way: no need to stay armed
+      if (!now) auto = false;
+      was = now;
+    });
+    if (readOff() || isOn()) return unsubscribe;
+
+    const kick = (e: Event) => {
+      // Let the DJ controls do their own thing, or they would start it and stop it in one go.
+      if ((e.target as Element | null)?.closest?.("[data-dj-control], [role='dialog']")) return;
+      if (e instanceof KeyboardEvent) {
+        const k = e.key.toLowerCase();
+        if (e.metaKey || e.ctrlKey || e.altKey || k === "escape" || k === "d" || k === "j") return;
+      }
+      disarm();
+      if (isOn()) return;
+      auto = true;
+      void start();
+    };
+    // Mouse: on press. Touch: on lift, which is what browsers count as a tap.
+    const onPointer = (e: PointerEvent) => (e.pointerType === "touch" ? e.type === "pointerup" : e.type === "pointerdown") && kick(e);
+    const disarm = () => {
+      window.removeEventListener("pointerdown", onPointer, true);
+      window.removeEventListener("pointerup", onPointer, true);
+      window.removeEventListener("keydown", kick, true);
+      setArmed(false);
+    };
+    disarmRef.current = disarm;
+    window.addEventListener("pointerdown", onPointer, true);
+    window.addEventListener("pointerup", onPointer, true);
+    window.addEventListener("keydown", kick, true);
+    setArmed(true);
+    return () => {
+      disarm();
+      unsubscribe();
+    };
+  }, [enabled]);
+
+  return {
+    armed,
+    mute: () => {
+      remember("off");
+      disarmRef.current();
+    },
+  };
+}
+
+/** Before the first click: the set is ready, and here's how to keep it quiet. */
+function Armed({ onMute }: { onMute: () => void }) {
+  return (
+    <div className="fade-in pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4" style={{ "--d": "1200ms" } as React.CSSProperties}>
+      <div
+        data-dj-control
+        className="glass pointer-events-auto flex h-10 items-center gap-3 rounded-full border border-line-2 pl-4 pr-1.5 font-mono text-[11.5px] uppercase tracking-[0.1em] text-ink-2"
+      >
+        <span aria-hidden className="block size-[7px] animate-pulse rounded-full bg-warm" />
+        <button type="button" onClick={() => void start()} className="hover:text-ink">
+          <span className="sm:hidden">Tap for sound</span>
+          <span className="hidden sm:inline">DJ set ready · click anywhere</span>
+        </button>
+        <button type="button" onClick={onMute} className="h-7 rounded-full px-3 text-[11px] text-faint transition-colors hover:text-ink">
+          Mute
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -177,7 +285,7 @@ function Spectrum() {
 export function DjPlayButton() {
   const playing = useDjOn();
   return (
-    <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-5">
+    <div data-dj-control className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-5">
       <button type="button" onClick={toggle} aria-pressed={playing} className="text-link text-[14px]">
         {playing ? (
           <svg viewBox="0 0 8 8" aria-hidden className="size-2.5" shapeRendering="crispEdges" fill="currentColor">
