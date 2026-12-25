@@ -19,7 +19,7 @@
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Other themes are generated from lib/theme.ts (themeCss) and injected by layout.tsx. */
+/* The one colour scheme. The same colours for canvases and 3D are in lib/theme.ts. */
 
 /* Typefaces are self-hosted from app/fonts and set up in app/fonts.ts. */
 @theme {
@@ -186,8 +186,8 @@
   @media (width >= 40rem) {
     .world-scrim {
       background:
-        linear-gradient(to right, var(--color-bg), color-mix(in srgb, var(--color-bg) 72%, transparent) 30%, transparent 60%),
-        linear-gradient(to left, var(--shade), var(--shade) 90px, transparent 260px),
+        linear-gradient(to right, var(--color-bg), color-mix(in srgb, var(--color-bg) 82%, transparent) 30%, transparent 60%),
+        linear-gradient(to left, color-mix(in srgb, var(--color-bg) 90%, transparent), color-mix(in srgb, var(--color-bg) 88%, transparent) 125px, transparent 270px),
         linear-gradient(to top, var(--shade), var(--shade) 40px, transparent 170px);
     }
   }

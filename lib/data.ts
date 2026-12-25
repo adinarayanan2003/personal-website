@@ -103,41 +103,6 @@ const FEATURED = ["subcompiq", "agentic-video-editor", "diag-ai", "owly"];
 
 export const projects: Project[] = [
   {
-    slug: "subcompiq",
-    dive: [
-      { title: "A bug arrives", text: "A new bug comes in and the agents read it.", focus: [0, 0.28, 0.3, 0.5] },
-      {
-        title: "Walking the graph",
-        text: "They walk a graph of past bugs and components to find related cases.",
-        focus: [0.2, 0.08, 0.78, 0.86],
-      },
-      { title: "Routed", text: "The bug lands on the sub-component most likely to own it.", focus: [0.54, 0.1, 0.44, 0.82] },
-    ],
-    title: "SubcompIQ",
-    label: "Oracle · AI agents",
-    summary: "A multi-agent system with Graph RAG that predicts a bug's problem type and the sub-component it belongs to.",
-    outcome: "30% less triage time",
-    tech: ["LangChain", "Graph RAG", "Python"],
-    scene: "subcompiq",
-    sceneLabel: SUBCOMPIQ_LABEL,
-    hint: "Hover a node",
-  },
-  {
-    slug: "diag-ai",
-    dive: [
-      { title: "Logs in", text: "Logs from a failing run stream through the first layer.", focus: [0, 0.04, 0.5, 0.96] },
-      { title: "Errors out", text: "It pulls out the key errors and drops the noise.", focus: [0.5, 0, 0.26, 0.8] },
-      { title: "Components found", text: "The second layer works out which components are involved.", focus: [0.76, 0, 0.24, 0.78] },
-    ],
-    title: "DIAG AI",
-    label: "Oracle · AI agents",
-    summary: "Layered agents that automate bug analysis, so an engineer starts from the errors that matter.",
-    tech: ["LangGraph", "Python", "Oracle DB"],
-    scene: "diag",
-    sceneLabel: DIAG_LABEL,
-    hint: "Hover the logs to pause",
-  },
-  {
     slug: "owly",
     dive: [
       { title: "Ideation", text: "Research the audience and reverse engineer ads that already work.", focus: [0.04, 0, 0.92, 0.3] },
@@ -181,6 +146,41 @@ export const projects: Project[] = [
     scene: "video",
     sceneLabel: VIDEO_LABEL,
     hint: "Move across to scrub",
+  },
+  {
+    slug: "subcompiq",
+    dive: [
+      { title: "A bug arrives", text: "A new bug comes in and the agents read it.", focus: [0, 0.28, 0.3, 0.5] },
+      {
+        title: "Walking the graph",
+        text: "They walk a graph of past bugs and components to find related cases.",
+        focus: [0.2, 0.08, 0.78, 0.86],
+      },
+      { title: "Routed", text: "The bug lands on the sub-component most likely to own it.", focus: [0.54, 0.1, 0.44, 0.82] },
+    ],
+    title: "SubcompIQ",
+    label: "Oracle · AI agents",
+    summary: "A multi-agent system with Graph RAG that predicts a bug's problem type and the sub-component it belongs to.",
+    outcome: "30% less triage time",
+    tech: ["LangChain", "Graph RAG", "Python"],
+    scene: "subcompiq",
+    sceneLabel: SUBCOMPIQ_LABEL,
+    hint: "Hover a node",
+  },
+  {
+    slug: "diag-ai",
+    dive: [
+      { title: "Logs in", text: "Logs from a failing run stream through the first layer.", focus: [0, 0.04, 0.5, 0.96] },
+      { title: "Errors out", text: "It pulls out the key errors and drops the noise.", focus: [0.5, 0, 0.26, 0.8] },
+      { title: "Components found", text: "The second layer works out which components are involved.", focus: [0.76, 0, 0.24, 0.78] },
+    ],
+    title: "DIAG AI",
+    label: "Oracle · AI agents",
+    summary: "Layered agents that automate bug analysis, so an engineer starts from the errors that matter.",
+    tech: ["LangGraph", "Python", "Oracle DB"],
+    scene: "diag",
+    sceneLabel: DIAG_LABEL,
+    hint: "Hover the logs to pause",
   },
   {
     slug: "expos",
@@ -347,7 +347,7 @@ export const stack: { group: string; items: string[] }[] = [
 export const sections = [
   { href: "#top", label: "Intro" },
   { href: "#work", label: "Work" },
-  { href: "#eras", label: "Eras" },
+  { href: "#eras", label: "Timeline" },
   { href: "#about", label: "About" },
   { href: "#contact", label: "Contact" },
 ];

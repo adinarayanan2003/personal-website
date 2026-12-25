@@ -6,13 +6,15 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 
 import { pulse } from "@/lib/dj";
 import { createValueNoise } from "@/lib/pixel";
-import { THEMES, getTheme } from "@/lib/theme";
+import { PALETTE } from "@/lib/theme";
 
 import { V, clamp01, smooth, type Place, type PlaceKit } from "./kit";
-import { diag } from "./places/diag";
-import { expos } from "./places/expos";
+import { about } from "./places/about";
+import { contact } from "./places/contact";
+import { timeline } from "./places/timeline";
+import { oracle } from "./places/oracle";
 import { owly } from "./places/owly";
-import { subcompiq } from "./places/subcompiq";
+import { systems } from "./places/systems";
 import { video } from "./places/video";
 import { STEP_SECONDS, type Beat } from "./timeline";
 
@@ -25,20 +27,22 @@ const IDLE_MS = 7000;
 
 /**
  * The homepage world: one scene the camera flies through as the page scrolls. It opens
- * over a voxel landscape, visits each project (built as a place) one screen apart, and
- * finally rises over the whole route. Parked at a project, its story plays by itself and
- * stops at the end, or follows the visitor stepping through it sideways (see step()).
+ * over a voxel landscape, then visits the work, the timeline, the about page and the
+ * mailbox at the end, each built as a place one screen apart. Parked at a place, its story
+ * plays by itself on a loop, or follows the visitor stepping through it (step(), seek()).
  *
  * Client only, and loaded with import() so three.js stays out of the first paint.
  */
 
-/** Where each project stands. The route winds away from the camera, one place every 135 units. */
+/** Where each place stands. The route winds away from the camera, one place about every 140 units. */
 const PLACES: { slug: string; build: (kit: PlaceKit, at: THREE.Vector3) => Place; at: THREE.Vector3 }[] = [
-  { slug: "subcompiq", build: subcompiq, at: V(0, 0, -40) },
-  { slug: "diag-ai", build: diag, at: V(60, 0, -175) },
-  { slug: "owly", build: owly, at: V(-10, 0, -310) },
-  { slug: "agentic-video-editor", build: video, at: V(55, 0, -445) },
-  { slug: "expos", build: expos, at: V(0, 0, -580) },
+  { slug: "owly", build: owly, at: V(38, 0, -50) },
+  { slug: "agentic-video-editor", build: video, at: V(-14, 0, -195) },
+  { slug: "oracle", build: oracle, at: V(30, 0, -340) },
+  { slug: "systems", build: systems, at: V(-10, 0, -485) },
+  { slug: "eras", build: timeline, at: V(0, 0, -625) },
+  { slug: "about", build: about, at: V(40, 0, -915) },
+  { slug: "contact", build: contact, at: V(0, 0, -1050) },
 ];
 
 export type WorldOptions = {
@@ -64,6 +68,8 @@ export type WorldHandle = {
    * and "none" when the camera isn't parked at a project.
    */
   step: (dir: 1 | -1) => "ok" | "next" | "prev" | "none";
+  /** Go straight to one step of the story on screen. */
+  seek: (step: number) => void;
 };
 
 /** Move a story toward `to` like a critically damped spring: it eases away as well as in, and never overshoots. */
@@ -77,7 +83,7 @@ function glide(st: { s: number; v: number }, to: number, seconds: number, dt: nu
 }
 
 export function createWorld(o: WorldOptions): WorldHandle {
-  const none: WorldHandle = { dispose: () => {}, step: () => "none" };
+  const none: WorldHandle = { dispose: () => {}, step: () => "none", seek: () => {} };
   // Check first: three.js logs an error of its own when it can't get a context.
   const probe = document.createElement("canvas");
   if (!probe.getContext("webgl2") && !probe.getContext("webgl")) {
@@ -94,15 +100,10 @@ export function createWorld(o: WorldOptions): WorldHandle {
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const narrow = window.innerWidth < 768;
-  const th = THEMES[getTheme()];
-  const pal = th.scene;
+  const pal = PALETTE.scene;
   const col = (hex: string) => new THREE.Color(hex);
-  // Light themes (paper) can't glow: light on light just washes out. There, the scene is
-  // lit softly, the landscape runs from paper to deep teal, and the "glowing" pieces are
-  // drawn in their own strong colour instead.
-  const light = th.scheme === "light";
-  const hot = (hex: string, k: number) => col(hex).multiplyScalar(light ? Math.min(1, k) : k);
-  const BG = col(th.css.bg);
+  const hot = (hex: string, k: number) => col(hex).multiplyScalar(k);
+  const BG = col(PALETTE.bg);
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.5 : 1.75));
   renderer.setClearColor(BG, 1);
@@ -111,22 +112,31 @@ export function createWorld(o: WorldOptions): WorldHandle {
 
   const scene = new THREE.Scene();
   scene.background = BG;
-  scene.fog = new THREE.FogExp2(BG, light ? 0.0062 : 0.0095);
+  scene.fog = new THREE.FogExp2(BG, 0.0095);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 700);
-  scene.add(light ? new THREE.HemisphereLight(0xffffff, col(pal[9]), 0.7) : new THREE.HemisphereLight(col(pal[12]), col(pal[2]), 0.9));
-  const sun = new THREE.DirectionalLight(0xffffff, light ? 1.35 : 1.9);
+  scene.add(new THREE.HemisphereLight(col(pal[12]), col(pal[2]), 0.9));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.9);
   sun.position.set(-40, 80, 30);
   scene.add(sun);
 
   const cube = new THREE.BoxGeometry(1, 1, 1);
-  const kit: PlaceKit = { scene, pal, col, hot, cube, narrow, light, glowScale: light ? 0.15 : 1 };
-  const places = PLACES.map((p) => p.build(kit, p.at.clone()));
+  const kit: PlaceKit = { scene, pal, col, hot, cube, narrow };
+  // Each place builds into its own group, so the ones out of sight can be switched off.
+  const groups = PLACES.map(() => new THREE.Group());
+  const places = PLACES.map((p, i) => {
+    scene.add(groups[i]);
+    return p.build({ ...kit, scene: groups[i] as unknown as THREE.Scene }, p.at.clone());
+  });
+  // Put every moving part where it belongs once, or far places leave theirs at the origin until the camera is near.
+  places.forEach((p) => p.update(-1, 0, 0));
   // A pool of light under each place, so the ground beneath it glows.
-  for (const p of places) {
-    const l = new THREE.PointLight(col(pal[4]), light ? 120 : 480, 120, 1.5);
-    l.position.set(p.anchor.x, 24, p.anchor.z);
+  // Only the nearest few places are ever in view, so a handful of lights moves along with the camera.
+  const pools = Array.from({ length: 4 }, () => {
+    const l = new THREE.PointLight(col(pal[4]), 480, 120, 1.5);
     scene.add(l);
-  }
+    return l;
+  });
+  const lit = places.flatMap((p) => [p.anchor, ...(p.clear ?? []).filter((_, i) => i % 3 === 2)]);
 
   // ── Landscape: a window of voxel columns that follows the camera, so it never ends ──
   const NX = narrow ? 80 : 112;
@@ -145,21 +155,14 @@ export function createWorld(o: WorldOptions): WorldHandle {
     for (let i = 0; i < count; i++) m.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], i * 16);
   }
   scene.add(terrain);
-  // On paper, a floor under the columns so the gaps between them read as grout, not as
-  // slivers of bright sky. (Dark themes get that for free from the dark background.)
-  const floor = light
-    ? new THREE.Mesh(new THREE.PlaneGeometry(NX * CELL, NZ * CELL), new THREE.MeshLambertMaterial({ color: col(pal[3]) }))
-    : null;
-  if (floor) {
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = 0.05;
-    scene.add(floor);
-  }
-  const ramp = (light ? [pal[9], pal[3], pal[4], pal[5]] : [pal[9], pal[2], pal[3], pal[4]]).map(col);
+  const ramp = [pal[9], pal[2], pal[3], pal[4]].map(col);
   const noiseA = createValueNoise(11);
   const noiseB = createValueNoise(29);
   const tint = new THREE.Color();
-  const anchors = places.map((p) => p.anchor);
+  const allAnchors = places.flatMap((p) => [p.anchor, ...(p.clear ?? [])]);
+
+  // Where the camera stops: the ground stays low there too, so a hill never blocks a shot.
+  const eyes = places.flatMap((p) => p.views.map((v) => v.cam));
 
   const buildTerrain = (t: number, cx: number, cz: number) => {
     const m = terrain.instanceMatrix.array as Float32Array;
@@ -167,6 +170,8 @@ export function createWorld(o: WorldOptions): WorldHandle {
     // Snap the window to the grid so columns stay put as it moves.
     const x0 = Math.round(cx / CELL - NX / 2) * CELL + CELL / 2;
     const z0 = Math.round(cz / CELL - NZ / 2) * CELL + CELL / 2;
+    const nearby = eyes.filter((a) => Math.abs(a.z - cz) < (NZ * CELL) / 2 + 30);
+    const anchors = allAnchors.filter((a) => Math.abs(a.z - cz) < (NZ * CELL) / 2 + 60);
     for (let iz = 0; iz < NZ; iz++) {
       const z = z0 + iz * CELL;
       for (let ix = 0; ix < NX; ix++) {
@@ -177,7 +182,9 @@ export function createWorld(o: WorldOptions): WorldHandle {
         let d = Infinity;
         for (const a of anchors) d = Math.min(d, Math.hypot(x - a.x, z - a.z));
         const basin = smooth(30, 56, d); // flat, glowing floor under each place, hills between them
-        let h = (Math.pow(big, 1.9) * 21 + fine * 3.5) * basin + 0.3;
+        let e = Infinity;
+        for (const a of nearby) e = Math.min(e, Math.hypot(x - a.x, z - a.z));
+        let h = (Math.pow(big, 1.9) * 21 + fine * 3.5) * basin * (0.12 + 0.88 * smooth(14, 34, e)) + 0.3;
         h = Math.round(h * 2) / 2;
         const o = i * 16;
         m[o + 5] = h;
@@ -241,7 +248,7 @@ export function createWorld(o: WorldOptions): WorldHandle {
       place,
       beat: i,
       steps: bt.steps,
-      s: -1,
+      s: reduce && bt.steps === 1 ? 0 : -1,
       v: 0,
       clock: -1,
       rewinding: false,
@@ -256,15 +263,13 @@ export function createWorld(o: WorldOptions): WorldHandle {
   });
   const storyAt = (i: number) => stories.find((st) => st.beat === i);
   const HERO = { cam: V(6, 40, 118), look: V(narrow ? 0 : -24, 18, -60) };
-  // Pull up and back from the last place, the route behind it fading into the fog.
-  const OUTRO = { cam: V(44, 78, -690), look: V(4, 6, -566) };
   /** The camera for a beat, given where its story is. */
   const pose = (i: number, cam: THREE.Vector3, look: THREE.Vector3) => {
     const bt = beats[i];
     const st = storyAt(i);
     if (bt.kind === "hero" || !st) {
-      cam.copy(bt.kind === "outro" ? OUTRO.cam : HERO.cam);
-      look.copy(bt.kind === "outro" ? OUTRO.look : HERO.look);
+      cam.copy(HERO.cam);
+      look.copy(HERO.look);
       return;
     }
     // A step without a shot of its own (the copy grew a step) holds the last one.
@@ -281,16 +286,16 @@ export function createWorld(o: WorldOptions): WorldHandle {
       el.style.opacity = "0";
       el.textContent = tag.text;
       o.tagLayer.appendChild(el);
-      return { el, tag, place: p };
+      return { el, tag, place: p, half: 0 };
     }),
   );
 
   // ── Glow ───────────────────────────────────────────────────────────────────
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const BLOOM = light ? 0.2 : narrow ? 0.7 : 0.85;
-  // A high threshold, so only the glowing pieces bloom, not lit surfaces; on paper, nothing does.
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM, 0.55, light ? 1.05 : 0.74);
+  const BLOOM = narrow ? 0.7 : 0.85;
+  // A high threshold, so only the glowing pieces bloom, not lit surfaces.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM, 0.55, 0.74);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -366,7 +371,7 @@ export function createWorld(o: WorldOptions): WorldHandle {
           }
         } else if (!reduce) {
           if (st.rewinding) {
-            glide(st, -1, 0.55, dt);
+            glide(st, -1, st.place.rewind ?? 0.55, dt);
             if (st.s < -0.99) {
               st.s = st.clock = -1;
               st.v = 0;
@@ -375,7 +380,7 @@ export function createWorld(o: WorldOptions): WorldHandle {
           } else if (st.clock >= end) {
             st.s = end;
             st.held += dt;
-            if (st.held > END_HOLD) {
+            if (st.held > END_HOLD && st.steps > 1) {
               st.held = 0;
               st.rewinding = true;
             }
@@ -387,12 +392,13 @@ export function createWorld(o: WorldOptions): WorldHandle {
           }
         }
       } else if (d > 1.1) {
-        st.s = st.clock = -1;
+        st.s = st.clock = reduce && st.steps === 1 ? 0 : -1;
         st.v = 0;
         st.target = null;
         st.rewinding = false;
         st.held = 0;
       }
+      groups[places.indexOf(st.place)].visible = d < 2.2;
       if (d < 1.6) st.place.update(st.s, t, dt);
     }
 
@@ -410,12 +416,13 @@ export function createWorld(o: WorldOptions): WorldHandle {
     leaning.y += (lean.y - leaning.y) * ease;
     camera.position.set(at.x + leaning.x * 4, at.y - leaning.y * 2.5, at.z);
     camera.lookAt(look);
+    lit.sort((p, q) => Math.abs(p.z - look.z) - Math.abs(q.z - look.z));
+    pools.forEach((l, i) => l.position.set(lit[i].x, 24, lit[i].z));
 
     if (lastTerrain < 0 || (!reduce && now - lastTerrain > 50) || Math.abs(look.z - terrainAt.z) > CELL * 3 || Math.abs(look.x - terrainAt.x) > CELL * 3) {
       lastTerrain = now;
       terrainAt.set(look.x, 0, look.z);
       buildTerrain(t, look.x, look.z);
-      floor?.position.set(look.x, 0.05, look.z);
     }
     for (let i = 0; i < dustN; i++) {
       dustPos[i * 3] = wrap(dustBase[i * 3], DUST.w, look.x);
@@ -456,13 +463,15 @@ export function createWorld(o: WorldOptions): WorldHandle {
         const op = 1 - smooth(0.3, 0.5, Math.abs(cur - j));
         c.style.opacity = op.toFixed(3);
         c.style.transform = `translateY(${((j - cur) * 10).toFixed(1)}px)`;
+        c.style.pointerEvents = op > 0.5 ? "auto" : "none";
       });
       st.dots.forEach((dot, j) => (dot.dataset.on = String(Math.round(cur) === j)));
     }
 
     const w = o.mount.clientWidth;
     const h = o.mount.clientHeight;
-    tags.forEach(({ el, tag, place }) => {
+    tags.forEach((label) => {
+      const { el, tag, place } = label;
       const st = stories.find((x) => x.place === place);
       if (!st) return;
       // Only while the camera is at this place.
@@ -474,8 +483,11 @@ export function createWorld(o: WorldOptions): WorldHandle {
       proj.copy(tag.at()).project(camera);
       // On narrow screens the copy fills the lower half, so labels stop above it.
       const clear = narrow ? smooth(0.12, 0.24, proj.y) : 1;
-      el.style.transform = `translate(${(((proj.x + 1) / 2) * w).toFixed(1)}px, ${(((1 - proj.y) / 2) * h).toFixed(1)}px) translate(-50%, -100%)`;
-      el.style.opacity = proj.z > 1 ? "0" : (show * clear).toFixed(3);
+      // Near an edge, a label slides in so it's never cut off; off screen, it goes.
+      label.half ||= el.offsetWidth / 2 + 8;
+      const x = Math.min(w - label.half, Math.max(label.half, ((proj.x + 1) / 2) * w));
+      el.style.transform = `translate(${x.toFixed(1)}px, ${(((1 - proj.y) / 2) * h).toFixed(1)}px) translate(-50%, -100%)`;
+      el.style.opacity = proj.z > 1 || Math.abs(proj.x) > 1 ? "0" : (show * clear).toFixed(3);
     });
   };
   const onVisibility = () => {
@@ -507,6 +519,15 @@ export function createWorld(o: WorldOptions): WorldHandle {
     return "ok";
   };
 
+  const seek = (to: number) => {
+    const st = storyAt(Math.round(b));
+    if (!st) return;
+    st.target = to;
+    st.touchedAt = performance.now();
+    st.rewinding = false;
+    st.held = 0;
+  };
+
   const dispose = () => {
     cancelAnimationFrame(raf);
     ro.disconnect();
@@ -528,5 +549,5 @@ export function createWorld(o: WorldOptions): WorldHandle {
     renderer.domElement.remove();
   };
 
-  return { dispose, step };
+  return { dispose, step, seek };
 }

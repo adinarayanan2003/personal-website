@@ -1,5 +1,4 @@
 import { LocalTime } from "@/components/site/LocalTime";
-import { ThemeSwatches } from "@/components/site/ThemeSwitch";
 import { ArrowUp } from "@/components/ui/icons";
 import { site } from "@/lib/data";
 
@@ -13,7 +12,6 @@ export function Footer() {
           <p className="whitespace-nowrap">
             © {year} {site.fullName}
           </p>
-          <ThemeSwatches />
         </div>
 
         <div className="flex items-center justify-between gap-8 md:justify-end">

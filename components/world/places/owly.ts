@@ -1,158 +1,194 @@
 import * as THREE from "three";
 
-import { V, between, lamp, pixelTexture, rod, seeded, smooth, solid, type Place, type PlaceKit } from "../kit";
+import { V, lamp, seeded, setGlow, smooth, type Place, type PlaceKit } from "../kit";
+import { box, inGroup, light, owl } from "../objects";
+import { sprite, voxels, type Cell } from "../voxels";
+import { shot } from "./shot";
 
 /**
- * Owly: a cloud of ads turns slowly; the few that work glow and pull together into a
- * brief. The brief opens into storyboard frames, the AI editor trims, grades and adds
- * B-roll, then the finished ads launch into the sky and what they learn rains back
- * into the cloud for the next campaign.
+ * Owly: a small film set run by an owl. It walks the floor from a wall of ads that work,
+ * to the shoot, to the edit, to the billboard the finished ad goes up on.
  */
-export function owly(kit: PlaceKit, anchor: THREE.Vector3): Place {
-  const { pal, scene } = kit;
+export function owly(kit: PlaceKit, A: THREE.Vector3): Place {
+  const { pal } = kit;
   const rnd = seeded(53);
-  const A = anchor;
-  const CLOUD = V(A.x, 18, A.z);
+  const X = [-36, -12, 12, 36].map((x) => A.x + x);
+  const Z = A.z;
 
-  // Ideation: ads on a slowly turning shell; a handful of them work.
-  const N = kit.narrow ? 32 : 46;
-  const ads = Array.from({ length: N }, (_, i) => {
-    const y = 1 - (2 * (i + 0.5)) / N;
-    const r = Math.sqrt(1 - y * y);
-    const a = i * 2.399963; // golden angle, so they spread evenly
-    const working = i % 8 === 3;
-    const m = working ? lamp(kit, pal[8], [2.2, 3, 0.2], 1.7) : solid(kit, rnd() > 0.5 ? pal[10] : pal[3], [2.2, 3, 0.2], 0.2);
-    return { m, dir: V(Math.cos(a) * r, y, Math.sin(a) * r), working };
-  });
-  const brief = lamp(kit, pal[8], [5, 6.5, 0.4], 1.5);
+  // The floor, with the rails a camera dolly runs on.
+  box(kit, pal[9], [98, 1, 26], A.x, 0.9, Z, 0.1);
+  [9.4, 11].forEach((z) => box(kit, pal[11], [96, 0.3, 0.3], A.x, 1.6, Z + z, 0.2));
+  for (let i = 0; i < 32; i++) box(kit, pal[10], [0.6, 0.2, 2.6], A.x - 46.5 + i * 3, 1.45, Z + 10.2, 0.1);
 
-  // Creation: four storyboard frames, each a small pixel picture.
-  const sky = (c: CanvasRenderingContext2D, w: number, h: number, top: string, bottom: string, sun: string) => {
-    c.fillStyle = top;
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = bottom;
-    c.fillRect(0, Math.round(h * 0.62), w, h);
-    c.fillStyle = sun;
-    c.fillRect(Math.round(w * 0.58), Math.round(h * 0.3), 7, 7);
-  };
-  const pictures = [
-    pixelTexture(24, 32, (c, w, h) => sky(c, w, h, pal[6], pal[2], pal[8])),
-    pixelTexture(24, 32, (c, w, h) => {
-      sky(c, w, h, pal[2], pal[9], pal[5]);
-      c.fillStyle = pal[4];
-      c.fillRect(8, 12, 8, 12); // the product
-    }),
-    pixelTexture(24, 32, (c, w, h) => {
-      sky(c, w, h, pal[9], pal[10], pal[12]);
-      c.fillStyle = pal[12];
-      c.fillRect(10, 9, 4, 4);
-      c.fillRect(9, 13, 6, 9); // a person
-    }),
-    pixelTexture(24, 32, (c, w, h) => {
-      c.fillStyle = pal[2];
-      c.fillRect(0, 0, w, h);
-      c.fillStyle = pal[12];
-      for (let i = 0; i < 4; i++) c.fillRect(4, 8 + i * 5, i === 3 ? 9 : 16, 2); // the line
-      c.fillStyle = pal[8];
-      c.fillRect(4, 27, 10, 3);
-    }),
+  // Ideation: ads pinned to a wall. The ones that work light up.
+  const wall = inGroup(kit, X[0], 1.4, Z - 6);
+  box(wall.k, pal[6], [19, 13, 0.8], 0, 7.5, 0, 0.15);
+  [-9.6, 9.6].forEach((x) => box(wall.k, pal[7], [0.7, 14.4, 1.2], x, 7.2, 0, 0.2));
+  [0.7, 14.2].forEach((y) => box(wall.k, pal[7], [19.6, 0.7, 1.2], 0, y, 0, 0.2));
+  const ADS = [
+    ["TTTTT", "TTWTT", "TWWWT", "TTWTT", "IIIIT", "OOTTT"],
+    ["OOOOO", "OIIIO", "OIOIO", "OIIIO", "OOOOO", "TTTOO"],
+    ["IIIII", "ITTTI", "ITITI", "ITTTI", "IIIII", "OOOII"],
+    ["TTTTT", "TOTOT", "TTTTT", "TOOOT", "TTTTT", "IITTT"],
   ];
-  const frameGeo = new THREE.PlaneGeometry(1, 1);
-  // On dark themes this keeps the pictures' whites under the bloom threshold; paper has no bloom to avoid.
-  const DIM = kit.light ? 1 : 0.7;
-  const frames = pictures.map((map, i) => {
-    const mat = new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, color: new THREE.Color(DIM, DIM, DIM) });
-    const m = new THREE.Mesh(frameGeo, mat);
-    m.scale.set(6, 8, 1);
-    scene.add(m);
-    const border = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineBasicMaterial({ color: kit.hot(pal[12], 1.1), transparent: true }));
-    m.add(border);
-    return { m, mat, home: V(A.x - 12 + i * 8, 17, A.z) };
+  const ads = Array.from({ length: 8 }, (_, i) => {
+    const works = i === 1 || i === 4 || i === 6;
+    const m = voxels(wall.k, sprite(ADS[(i * 3) % 4], { T: pal[works ? 4 : 3], O: pal[8], W: pal[12], I: pal[works ? 12 : 11] }), 0.72);
+    const at = V(-6.6 + (i % 4) * 4.4, i < 4 ? 8.4 : 2.4, 0.8);
+    m.position.copy(at);
+    return { m, at, works, p: rnd() * 6 };
   });
-  // The B-roll the editor slips in, and the motion graphics it adds.
-  const broll = new THREE.Mesh(frameGeo, new THREE.MeshBasicMaterial({ map: pictures[0], transparent: true, side: THREE.DoubleSide, color: kit.col(pal[5]) }));
-  scene.add(broll);
-  const sparks = Array.from({ length: 6 }, () => lamp(kit, pal[5], 0.5, 2));
-  const streaks = frames.map(() => rod(kit, pal[8], 0.1));
-  const rain = Array.from({ length: 24 }, () => ({ m: lamp(kit, pal[5], 0.35, 1.8), x: (rnd() - 0.5) * 24, z: (rnd() - 0.5) * 10, d: rnd() }));
-  const warmTint = kit.col(pal[8]);
 
+  // The shoot: a product on a plinth under two lights, in front of a painted sky.
+  const set = inGroup(kit, X[1], 1.4, Z - 5);
+  const sky: Cell[] = [];
+  for (let x = 0; x < 17; x++) for (let y = 0; y < 12; y++) {
+    const sun = Math.hypot(x - 11.5, y - 7.5) < 2.4;
+    const hill = y < 3 + Math.sin(x * 0.55) * 1.4;
+    sky.push({ x: x - 8, y, z: 0, hex: sun ? pal[8] : hill ? pal[3] : y > 8 ? pal[2] : pal[6] });
+  }
+  voxels(set.k, sky, 1).position.set(0, 0.6, -2);
+  box(set.k, pal[11], [5, 3, 4], 0, 1.5, 3);
+  const product = voxels(set.k, sprite(["..T..", "..T..", ".III.", "TTTTT", "TOOOT", "TOIOT", "TOOOT", "TTTTT"], { T: pal[4], I: pal[12], O: pal[8] }, 3), 0.62);
+  product.position.set(0, 3.4, 3);
+  const spots = [-1, 1].map((s) => {
+    const st = inGroup(set.k, s * 9, 0, 4);
+    box(st.k, pal[10], [0.4, 11, 0.4], 0, 5.5, 0);
+    box(st.k, pal[10], [2.6, 0.4, 2.6], 0, 0.2, 0);
+    const head = inGroup(st.k, 0, 11.4, 0);
+    box(head.k, pal[9], [2.6, 2.6, 2], 0, 0, 0, 0.4);
+    const bulb = light(head.k, pal[12], [2, 2, 0.3], 0, 0, 1.1, 1.3);
+    head.g.rotation.set(0.5, -s * 0.9, 0);
+    return bulb;
+  });
+
+  // The film camera, on the dolly: it follows the owl.
+  const cam = inGroup(kit, X[1], 1.6, Z + 10.2);
+  box(cam.k, pal[10], [4, 0.7, 3], 0, 0.6, 0);
+  box(cam.k, pal[11], [0.6, 3.4, 0.6], 0, 2.4, 0);
+  box(cam.k, pal[11], [2, 2.2, 3.6], 0, 5, 0, 0.3);
+  box(cam.k, pal[9], [1.2, 1.2, 1.4], 0, 5, -2.4, 0.4);
+  const rec = light(cam.k, pal[8], [0.4, 0.4, 0.4], 0.8, 6.3, 1.6, 2.2);
+  const reels = [-0.9, 1.1].map((z) => {
+    const r = voxels(cam.k, sprite([".###.", "#.#.#", "#####", "#.#.#", ".###."], { "#": pal[10] }), 0.46);
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 7.2, z);
+    pivot.rotation.y = Math.PI / 2;
+    r.position.y = -0.92;
+    const spin = new THREE.Group();
+    spin.add(r);
+    pivot.add(spin);
+    cam.g.add(pivot);
+    return spin;
+  });
+
+  // The edit: a big monitor with a cut on it, and pieces that trim, recolour and slide in.
+  const desk = inGroup(kit, X[2], 1.4, Z - 5);
+  box(desk.k, pal[10], [19, 11.5, 1.4], 0, 9, 0, 0.2);
+  box(desk.k, pal[9], [17.4, 10, 0.3], 0, 9, 0.7, 0.05);
+  box(desk.k, pal[10], [2, 3.6, 1.2], 0, 2, -0.4);
+  box(desk.k, pal[10], [8, 0.6, 5], 0, 0.3, 0);
+  const view = voxels(desk.k, sprite(["TTTTTTTTTT", "TTTTTTTOOT", "TTTIITTOOT", "TTTIITTTTT", "GGIIIIGGGG", "GGGIIGGGGG"], { T: pal[3], O: pal[8], I: pal[12], G: pal[2] }), 0.86);
+  view.position.set(0, 8.4, 1);
+  const grade = lamp(desk.k, pal[8], [8.6, 5.2, 0.2], 1);
+  grade.position.set(0, 10.55, 1.6);
+  const bits = [
+    { x: -6.2, w: 4, hex: pal[4] },
+    { x: -1.4, w: 4.6, hex: pal[3] },
+    { x: 3, w: 3.4, hex: pal[8] },
+    { x: 6.6, w: 2.8, hex: pal[4] },
+  ].map((b) => ({ ...b, m: box(desk.k, b.hex, [b.w, 1.5, 0.7], b.x, 6, 1.2, 0.5) }));
+  const head = light(desk.k, pal[12], [0.25, 2.6, 0.5], 0, 6, 1.5, 1.3);
+
+  // Published: the ad goes up on a billboard, and the numbers climb beside it.
+  const sign = inGroup(kit, X[3], 1.4, Z - 6);
+  [-6, 6].forEach((x) => box(sign.k, pal[10], [0.9, 8, 0.9], x, 4, 0));
+  box(sign.k, pal[10], [18.6, 10.4, 1], 0, 11.6, 0, 0.2);
+  const poster = voxels(
+    sign.k,
+    sprite(["TTTTTTTTTTTTTTTT", "TTTTTTTTTTTTOOTT", "TTIITTTTTTTOOOOT", "TTIITTWWWWWTOOTT", "TIIIITTTTTTTTTTT", "TOOOOTWWWTTTTTTT", "TOIIOTTTTTTTTTTT", "TOOOOTWWWWWWTTTT", "GGGGGGGGGGGGGGGG"], { T: pal[3], O: pal[8], I: pal[12], W: pal[11], G: pal[4] }),
+    1.08,
+  );
+  const sheen = [-8, -4, 0, 4, 8].map((x) => light(sign.k, pal[12], [0.6, 0.6, 1.4], x, 17.4, 1, 1.3));
+  const bars = Array.from({ length: 5 }, (_, i) => box(sign.k, i > 2 ? pal[8] : pal[4], [1.5, 1, 1.5], -4 + i * 2, 1, 6.5, 0.6));
+  // What worked travels back to the wall for the next campaign.
+  const back = Array.from({ length: 9 }, () => lamp(kit, pal[5], 0.6, 2));
+
+  const boss = owl(kit, true);
+  boss.g.scale.setScalar(0.78);
+  const clap = inGroup(boss.g ? { ...kit, scene: boss.g as unknown as THREE.Scene } : kit, 5.6, 4.6, 3);
+  box(clap.k, pal[9], [4, 2.8, 0.4], 0, 0, 0, 0.4);
+  [-1.2, 0, 1.2].forEach((x) => box(clap.k, pal[12], [0.6, 0.5, 0.5], x, 1.1, 0, 0.2));
+  const arm = inGroup(clap.k, -2, 1.6, 0);
+  box(arm.k, pal[12], [4, 0.6, 0.4], 2, 0.2, 0, 0.2);
+  [0.8, 2, 3.2].forEach((x) => box(arm.k, pal[9], [0.5, 0.62, 0.45], x, 0.2, 0, 0.2));
+
+  const mid = (i: number) => V(X[i], 8.5, Z - 2);
   return {
     slug: "owly",
-    anchor,
+    anchor: A,
+    clear: [V(A.x - 34, 0, Z), V(A.x + 34, 0, Z)],
+    rewind: 1.2,
     views: [
-      { cam: V(30, 36, 74), look: V(0, 17, 0) },
-      { cam: V(26, 22, 34), look: V(0, 18, 0) },
-      { cam: V(0, 18, 40), look: V(0, 17, 0) },
-      { cam: V(-24, 20, 30), look: V(0, 17, 0) },
-      { cam: V(-22, 46, -44), look: V(0, 32, 0) },
-    ].map(({ cam, look }) => ({ cam: cam.add(anchor), look: look.add(anchor) })),
+      shot(kit, V(A.x, 6, Z), [-24, 34, 92], 16),
+      shot(kit, mid(0), [13, 11, 50], 7, 10),
+      shot(kit, mid(1), [-9, 10, 50], 7, 10),
+      shot(kit, mid(2), [12, 10, 50], 7, 10),
+      shot(kit, V(X[3], 10, Z - 2), [-12, 7, 54], 7, 11),
+    ],
     tags: [
-      { text: "Ads that work", at: () => CLOUD.clone().add(V(0, 15, 0)), show: (p) => smooth(-0.5, -0.1, p) * (1 - smooth(0.4, 0.7, p)) },
-      { text: "Storyboards", at: () => V(A.x, 23, A.z), show: (p) => smooth(0.8, 1.1, p) * (1 - smooth(1.6, 1.9, p)) },
-      { text: "Trim · grade · B-roll", at: () => V(A.x, 23, A.z), show: (p) => smooth(1.7, 2, p) * (1 - smooth(2.6, 2.9, p)) },
-      { text: "Published", at: () => V(A.x, 40, A.z), show: (p) => smooth(2.7, 3, p) },
+      { text: "Ads that work", at: () => V(X[0], 18, Z - 6), show: (p) => 1 - smooth(0.4, 0.7, Math.abs(p)) },
+      { text: "The shoot", at: () => V(X[1], 16.5, Z - 6), show: (p) => 1 - smooth(0.4, 0.7, Math.abs(p - 1)) },
+      { text: "Trim · grade · B-roll", at: () => V(X[2], 18.5, Z - 6), show: (p) => 1 - smooth(0.4, 0.7, Math.abs(p - 2)) },
+      { text: "Published", at: () => V(X[3], 21, Z - 6), show: (p) => 1 - smooth(0.4, 0.7, Math.abs(p - 3)) },
     ],
     update(phase, t) {
-      // Ideation (0) → brief forms (0.3–0.9).
-      const pull = smooth(0.15, 0.55, phase);
-      const cloudOut = smooth(0.35, 0.7, phase) * (1 - smooth(3.1, 3.6, phase)); // returns at the end
-      const spin = t * 0.15;
-      ads.forEach((ad, i) => {
-        const r = 12 * (1 - 0.65 * cloudOut);
-        const c = Math.cos(spin);
-        const s = Math.sin(spin);
-        const d = V(ad.dir.x * c - ad.dir.z * s, ad.dir.y, ad.dir.x * s + ad.dir.z * c);
-        const p = CLOUD.clone().addScaledVector(d, r);
-        if (ad.working) p.lerp(CLOUD, pull);
-        ad.m.position.copy(p);
-        ad.m.lookAt(CLOUD.x + d.x * 40, CLOUD.y + d.y * 40, CLOUD.z + d.z * 40);
-        const shown = ad.working ? 1 - smooth(0.5, 0.65, phase) : 1 - cloudOut;
-        ad.m.visible = shown > 0.02;
-        ad.m.scale.set(2.2 * shown, 3 * shown, 0.2);
-        if (ad.working) (ad.m.material as THREE.MeshBasicMaterial).opacity = 0.7 + 0.3 * Math.sin(t * 3 + i);
-      });
-      const briefOn = smooth(0.5, 0.65, phase) * (1 - smooth(0.7, 0.85, phase));
-      brief.visible = briefOn > 0.01;
-      brief.position.copy(CLOUD);
-      brief.scale.set(5 * briefOn, 6.5 * briefOn, 0.4);
+      // The owl hops to each station a beat ahead of the camera, then turns back to look at you.
+      const p = Math.max(0, Math.min(3, phase));
+      const leg = Math.floor(Math.min(2.999, p));
+      const go = smooth(0.1, 0.8, p - leg);
+      const walking = go > 0.01 && go < 0.99;
+      const x = X[leg] + (X[leg + 1] - X[leg]) * go + (kit.narrow ? 5.5 : 8.5);
+      const right = phase < p - 0.5 ? 0 : 1;
+      boss.g.position.set(x, 1.4 + (walking ? Math.abs(Math.sin(go * Math.PI * 5)) * 2 : 0), Z + 3);
+      boss.g.rotation.y = walking ? 1.1 * right : -0.35 + Math.sin(t * 0.7) * 0.3;
+      boss.blink(t);
+      const c = (t % 3) / 3;
+      arm.g.rotation.z = c > 0.82 && c < 0.9 ? 0 : 0.55;
+      cam.g.position.x = x - 15;
+      cam.g.rotation.y = Math.sin(t * 0.5) * 0.12;
+      reels.forEach((r) => (r.rotation.z = -t * 2));
+      rec.visible = Math.floor(t * 1.5) % 2 === 0;
 
-      // Creation (1): the frames open out from the brief.
-      const open = smooth(0.7, 0.95, phase);
-      // Editor (2): trim frame 1, grade frame 2, B-roll slides in, sparks orbit frame 4.
-      const edit = smooth(1.6, 2.2, phase);
-      // Publish (3): launch upward.
-      const launch = smooth(2.6, 3.2, phase);
-      frames.forEach((f, i) => {
-        const spread = edit * (i < 2 ? -2.5 : 2.5); // make room for the B-roll in the middle
-        const home = f.home.clone().add(V(spread, 0, 0));
-        const p = CLOUD.clone().lerp(home, open);
-        p.y += launch * (20 + i * 4) + Math.sin(t * 0.8 + i) * 0.3;
-        f.m.position.copy(p);
-        f.m.visible = open > 0.01;
-        const w = 6 * (i === 0 ? 1 - 0.38 * edit : 1);
-        f.m.scale.set(w * open, 8 * open, 1);
-        f.mat.color.setRGB(DIM, DIM, DIM).lerp(warmTint, i === 1 ? 0.6 * edit : 0);
-        f.mat.opacity = 1 - smooth(3.2, 3.6, phase);
-        if (launch > 0.02) between(streaks[i], p.clone().add(V(0, -4 - launch * 10, 0)), p.clone().add(V(0, -4, 0)));
-        else streaks[i].visible = false;
+      ads.forEach((a) => {
+        const lift = a.works ? 0.9 + Math.sin(t * 2 + a.p) * 0.35 : 0;
+        a.m.position.z = a.at.z + lift;
+        (a.m.material as THREE.MeshStandardMaterial).emissive.copy(kit.col(pal[8])).multiplyScalar(a.works ? 0.3 : 0);
       });
-      const b = smooth(1.75, 2.15, phase) * (1 - launch);
-      broll.visible = b > 0.01;
-      broll.position.set(A.x, 17 + Math.sin(t) * 0.3, A.z + 1.5);
-      broll.scale.set(5 * b, 6.5 * b, 1);
-      sparks.forEach((s, i) => {
-        const a = t * 1.6 + (i / sparks.length) * Math.PI * 2;
-        const f = frames[3].m.position;
-        s.position.set(f.x + Math.cos(a) * 5, f.y + Math.sin(a * 1.3) * 3, f.z + Math.sin(a) * 2);
-        s.visible = edit > 0.3 && launch < 0.9;
+      product.rotation.y = t * 0.8;
+      spots.forEach((b) => ((b.material as THREE.MeshBasicMaterial).opacity = c > 0.86 && c < 0.9 ? 0.4 : 1));
+
+      const k = (t * 0.22) % 1;
+      bits[0].m.scale.x = 4 - 1.4 * smooth(0.1, 0.2, k);
+      setGlow(bits[1].m, 0.5, k > 0.35 ? pal[8] : pal[3], kit);
+      bits[2].m.position.y = 6 + 5 * (1 - smooth(0.5, 0.62, k));
+      bits[2].m.visible = k > 0.48;
+      head.position.x = -8 + 16 * k;
+      (grade.material as THREE.MeshBasicMaterial).opacity = 0.18 * smooth(0.35, 0.42, k);
+
+      const up = smooth(2.2, 2.9, phase);
+      poster.position.set(0, 6.9 - 7 * (1 - up), 0.9);
+      poster.scale.y = Math.max(0.01, up);
+      sheen.forEach((s, i) => (s.visible = up > 0.9 && Math.floor(t * 4) % 5 !== i));
+      bars.forEach((b, i) => {
+        const h = 1 + up * (1 + i * 1.1 + Math.sin(t * 1.5 + i) * 0.3);
+        b.scale.y = h;
+        b.position.y = h / 2;
       });
-      // Learn: lights rain back down into the cloud as it returns.
-      const learn = smooth(3.0, 3.6, phase);
-      rain.forEach((r) => {
-        const y = 40 - ((t * 0.25 + r.d) % 1) * 24;
-        r.m.position.set(A.x + r.x, y, A.z + r.z);
-        r.m.visible = learn > 0.05;
+      back.forEach((m, i) => {
+        const f = (t * 0.16 + i / 9) % 1;
+        m.visible = phase > 2.6;
+        m.position.set(X[3] + (X[0] - X[3]) * f, 14 + Math.sin(Math.PI * f) * 14, Z - 6);
       });
     },
   };

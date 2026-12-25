@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { SCENES, type SceneName } from "@/lib/scenes";
 import { BAYER_8, C, Gfx, type Pointer, type Scene } from "@/lib/scenes/engine";
-import { sceneLUT, subscribeTheme } from "@/lib/theme";
+import { SCENE_LUT } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const REVEAL_MS = 560;
@@ -161,7 +161,7 @@ export function PixelScene({
 
       const buf = g.buf;
       const cols = g.cols;
-      const LUT = sceneLUT();
+      const LUT = SCENE_LUT;
       if (progress < 1) {
         for (let i = 0; i < buf.length; i++) {
           const x = i % cols;
@@ -273,8 +273,6 @@ export function PixelScene({
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(wrap);
-    // A theme change repaints right away, even for paused or still scenes.
-    const unsubscribeTheme = subscribeTheme(() => draw(performance.now(), false));
     const io = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
@@ -294,7 +292,6 @@ export function PixelScene({
     return () => {
       stop();
       resizeObserver.disconnect();
-      unsubscribeTheme();
       io.disconnect();
       wrap.removeEventListener("pointermove", onMove);
       wrap.removeEventListener("pointerleave", onLeave);
