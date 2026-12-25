@@ -20,7 +20,7 @@ export function Hero() {
         <div className="max-w-[760px]">
           <h1
             id="hero-title"
-            className="text-[clamp(30px,8.9vw,42px)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-[56px] lg:text-[min(66px,4.6vw,8.4svh)]"
+            className="font-display text-[clamp(34px,9.8vw,48px)] leading-[1] tracking-[-0.02em] text-ink sm:text-[64px] lg:text-[min(76px,5.3vw,9.4svh)]"
           >
             {site.headline.map((line, i) => (
               <span key={line} className="rise-line" style={{ "--i": i } as CSSProperties}>
@@ -59,14 +59,14 @@ export function Hero() {
 
       {/* Where and when, like the caption on a map. */}
       <div
-        className="fade-in page-x flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pb-6 font-mono text-[11.5px] uppercase tracking-[0.12em] text-muted sm:pb-8"
+        className="fade-in page-x flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pb-6 font-mono text-[11px] uppercase tracking-[0.12em] text-muted sm:pb-8"
         style={{ "--d": "520ms" } as CSSProperties}
       >
         <p className="flex items-center gap-3">
           <span className="text-ink-2">{site.location}</span>
         </p>
         <p>
-          <span className="text-faint">Local time </span>
+          <span className="text-muted">Local time </span>
           <span className="text-ink-2">
             <LocalTime timeZone={site.timeZone} />
           </span>{" "}

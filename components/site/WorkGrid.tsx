@@ -40,7 +40,7 @@ export function WorkGrid({ projects }: { projects: Project[] }) {
 
                 <h3
                   id={`${project.slug}-title`}
-                  className="mt-5 text-[26px] font-semibold leading-[1.05] tracking-[-0.03em] text-ink sm:text-[30px]"
+                  className="mt-5 font-display text-[30px] leading-[1.05] tracking-[-0.015em] text-ink sm:text-[36px]"
                 >
                   {project.title}
                 </h3>
@@ -66,11 +66,11 @@ export function WorkGrid({ projects }: { projects: Project[] }) {
                 </div>
 
                 <div className="mt-auto space-y-2 pt-7 text-[13.5px] leading-relaxed">
-                  <p className="text-faint">
+                  <p className="text-muted">
                     Built with <span className="text-ink-2">{joinWords(project.tech)}</span>.
                   </p>
                   {project.hint ? (
-                    <p className="label hidden items-center gap-2 text-[10.5px] text-faint [@media(hover:hover)]:flex">
+                    <p className="label hidden items-center gap-2 text-muted [@media(hover:hover)]:flex">
                       <PointerIcon />
                       {project.hint}
                     </p>

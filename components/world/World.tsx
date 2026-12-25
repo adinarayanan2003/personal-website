@@ -157,7 +157,7 @@ export function World({ fallback }: { fallback: ReactNode }) {
         {/* Keeps the copy readable over the world. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--color-bg)_0%,transparent_48%)] sm:bg-[linear-gradient(to_right,var(--color-bg)_0%,color-mix(in_srgb,var(--color-bg)_55%,transparent)_30%,transparent_60%)]"
+          className="world-scrim pointer-events-none absolute inset-0"
         />
         <div ref={tagRef} aria-hidden className="pointer-events-none absolute inset-0" />
 
@@ -199,8 +199,8 @@ function Panel({
     return (
       <div {...common} className="absolute inset-0 flex flex-col">
         <div className="page-x flex flex-1 flex-col justify-end pb-[14vh] sm:justify-center sm:pb-0">
-          <h1 className="max-w-[680px] text-[clamp(32px,6vw,64px)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink">
-            {site.headline[0]} <span className="text-ink-2">{site.headline[1]}</span>
+          <h1 className="max-w-[760px] font-display text-[clamp(40px,5.2vw,76px)] leading-[1] tracking-[-0.02em] text-ink">
+            {site.headline[0]} <span className="text-ink-2 sm:block">{site.headline[1]}</span>
           </h1>
           <p className="mt-6 max-w-[500px] text-[15.5px] leading-[1.65] text-ink-2 sm:text-[16.5px]">{site.intro}</p>
           <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3">
@@ -214,10 +214,10 @@ function Panel({
             </a>
           </div>
         </div>
-        <div className="page-x flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pb-6 font-mono text-[11.5px] uppercase tracking-[0.12em] text-muted sm:pb-8">
+        <div className="page-x flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pb-6 font-mono text-[11px] uppercase tracking-[0.12em] text-muted sm:pb-8">
           <p className="text-ink-2">{site.location}</p>
           <p>
-            <span className="text-faint">Local time </span>
+            <span className="text-muted">Local time </span>
             <span className="text-ink-2">
               <LocalTime timeZone={site.timeZone} />
             </span>{" "}
@@ -232,7 +232,7 @@ function Panel({
     return (
       <div {...common} className="page-x absolute inset-x-0 bottom-[12vh]">
         <p className="label">That&apos;s the main work</p>
-        <p className="mt-3 max-w-[440px] text-[clamp(22px,3vw,30px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
+        <p className="mt-3 max-w-[440px] font-display text-[clamp(26px,3.4vw,36px)] leading-[1.1] tracking-[-0.015em] text-ink">
           Smaller builds, the timeline and the rest are below.
         </p>
       </div>
@@ -244,7 +244,7 @@ function Panel({
   return (
     <article {...common} aria-labelledby={`${p.slug}-title`} className="page-x absolute inset-x-0 bottom-[7vh] sm:bottom-[10vh]">
       <p className="label">{p.label}</p>
-      <h2 id={`${p.slug}-title`} className="mt-3 text-[clamp(30px,5vw,52px)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink">
+      <h2 id={`${p.slug}-title`} className="mt-3 font-display text-[clamp(36px,5.4vw,62px)] leading-[1] tracking-[-0.02em] text-ink">
         {p.title}
       </h2>
       <p className="mt-3 max-w-[480px] text-[15px] leading-relaxed text-ink-2 sm:text-[15.5px]">
@@ -278,7 +278,7 @@ function Panel({
               ))}
             </span>
             <StepButton dir={1} onStep={onStep} />
-            <span className="label ml-1 hidden text-[10.5px] text-faint sm:inline">Swipe or ← → to step</span>
+            <span className="label ml-1 hidden sm:inline">Swipe or ← → to step</span>
           </div>
         </div>
       ) : null}
@@ -308,7 +308,7 @@ function StepButton({ dir, onStep }: { dir: 1 | -1; onStep: (dir: 1 | -1) => voi
       type="button"
       onClick={() => onStep(dir)}
       aria-label={dir > 0 ? "Next step" : "Previous step"}
-      className="grid size-8 place-items-center border border-line-2 text-ink-2 transition-colors hover:border-ink-2 hover:text-ink"
+      className="glass px-frame px-sm grid size-9 place-items-center text-ink-2 transition-colors [--frame:var(--color-line-2)] hover:text-ink hover:[--frame:var(--color-ink-2)]"
     >
       <ArrowRight className={dir > 0 ? "size-3.5" : "size-3.5 rotate-180"} />
     </button>

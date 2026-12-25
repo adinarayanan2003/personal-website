@@ -66,6 +66,16 @@ export type WorldHandle = {
   step: (dir: 1 | -1) => "ok" | "next" | "prev" | "none";
 };
 
+/** Move a story toward `to` like a critically damped spring: it eases away as well as in, and never overshoots. */
+function glide(st: { s: number; v: number }, to: number, seconds: number, dt: number) {
+  const w = 2 / seconds;
+  const decay = Math.exp(-w * dt);
+  const gap = st.s - to;
+  const push = (st.v + w * gap) * dt;
+  st.s = to + (gap + push) * decay;
+  st.v = (st.v - w * push) * decay;
+}
+
 export function createWorld(o: WorldOptions): WorldHandle {
   const none: WorldHandle = { dispose: () => {}, step: () => "none" };
   // Check first: three.js logs an error of its own when it can't get a context.
@@ -206,6 +216,8 @@ export function createWorld(o: WorldOptions): WorldHandle {
     steps: number;
     /** Where the story is: -1 at the arrival shot, 0 at the first step, and so on. */
     s: number;
+    /** How fast it is moving, for glide(). */
+    v: number;
     /** Clock for playing by itself, in steps. */
     clock: number;
     /** Playing forward, or winding back to the start to play again. */
@@ -230,6 +242,7 @@ export function createWorld(o: WorldOptions): WorldHandle {
       beat: i,
       steps: bt.steps,
       s: -1,
+      v: 0,
       clock: -1,
       rewinding: false,
       held: 0,
@@ -264,7 +277,7 @@ export function createWorld(o: WorldOptions): WorldHandle {
   const tags = places.flatMap((p) =>
     (p.tags ?? []).map((tag) => {
       const el = document.createElement("span");
-      el.className = "label absolute left-0 top-0 whitespace-nowrap text-[10.5px] text-ink-2";
+      el.className = "label absolute left-0 top-0 whitespace-nowrap bg-bg/80 px-1.5 py-0.5 text-ink-2";
       el.style.opacity = "0";
       el.textContent = tag.text;
       o.tagLayer.appendChild(el);
@@ -302,7 +315,9 @@ export function createWorld(o: WorldOptions): WorldHandle {
     return run > 0 ? Math.min(1, Math.max(0, -r.top / run)) * last : 0;
   };
   let b = beatAt();
+  // The camera leans a little toward the pointer: `lean` is where to, `leaning` eases after it.
   let lean = { x: 0, y: 0 };
+  const leaning = { x: 0, y: 0 };
   const onPointer = (e: PointerEvent) => {
     lean = { x: e.clientX / window.innerWidth - 0.5, y: e.clientY / window.innerHeight - 0.5 };
   };
@@ -344,16 +359,17 @@ export function createWorld(o: WorldOptions): WorldHandle {
       const end = st.steps - 1;
       if (isParked && st.beat === parked) {
         if (st.target !== null) {
-          st.s += (st.target - st.s) * (1 - Math.exp(-dt * 3));
+          glide(st, st.target, 0.38, dt);
           if (!reduce && now - st.touchedAt > IDLE_MS) {
             st.clock = st.target;
             st.target = null;
           }
         } else if (!reduce) {
           if (st.rewinding) {
-            st.s += (-1 - st.s) * (1 - Math.exp(-dt * 2.4));
-            if (st.s < -0.97) {
+            glide(st, -1, 0.55, dt);
+            if (st.s < -0.99) {
               st.s = st.clock = -1;
+              st.v = 0;
               st.rewinding = false;
             }
           } else if (st.clock >= end) {
@@ -367,10 +383,12 @@ export function createWorld(o: WorldOptions): WorldHandle {
             st.clock = Math.min(end, st.clock + dt / (st.clock < 0 ? ARRIVE : STEP_SECONDS));
             const whole = Math.floor(st.clock);
             st.s = whole + smooth(HOLD, 1, st.clock - whole);
+            st.v = 0;
           }
         }
       } else if (d > 1.1) {
         st.s = st.clock = -1;
+        st.v = 0;
         st.target = null;
         st.rewinding = false;
         st.held = 0;
@@ -387,7 +405,10 @@ export function createWorld(o: WorldOptions): WorldHandle {
     at.copy(camA).lerp(camB, g);
     at.y += Math.sin(Math.PI * g) * 22;
     look.copy(lookA).lerp(lookB, g);
-    camera.position.set(at.x + lean.x * 4, at.y - lean.y * 2.5, at.z);
+    const ease = 1 - Math.exp(-dt * 4);
+    leaning.x += (lean.x - leaning.x) * ease;
+    leaning.y += (lean.y - leaning.y) * ease;
+    camera.position.set(at.x + leaning.x * 4, at.y - leaning.y * 2.5, at.z);
     camera.lookAt(look);
 
     if (lastTerrain < 0 || (!reduce && now - lastTerrain > 50) || Math.abs(look.z - terrainAt.z) > CELL * 3 || Math.abs(look.x - terrainAt.x) > CELL * 3) {
@@ -451,8 +472,10 @@ export function createWorld(o: WorldOptions): WorldHandle {
         return;
       }
       proj.copy(tag.at()).project(camera);
+      // On narrow screens the copy fills the lower half, so labels stop above it.
+      const clear = narrow ? smooth(0.12, 0.24, proj.y) : 1;
       el.style.transform = `translate(${(((proj.x + 1) / 2) * w).toFixed(1)}px, ${(((1 - proj.y) / 2) * h).toFixed(1)}px) translate(-50%, -100%)`;
-      el.style.opacity = proj.z > 1 ? "0" : show.toFixed(3);
+      el.style.opacity = proj.z > 1 ? "0" : (show * clear).toFixed(3);
     });
   };
   const onVisibility = () => {

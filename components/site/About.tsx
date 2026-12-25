@@ -32,7 +32,7 @@ export function About() {
       </div>
 
       <Reveal className="mt-16 sm:mt-24">
-        <h3 className="text-[26px] font-semibold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[30px]">
+        <h3 className="font-display text-[30px] leading-[1.1] tracking-[-0.015em] text-ink sm:text-[36px]">
           Outside work
         </h3>
 
@@ -45,12 +45,12 @@ export function About() {
               <div className="flex flex-1 flex-col p-5 sm:p-6">
                 <div className="flex items-baseline justify-between gap-3">
                   <h4 className="text-[18px] font-semibold tracking-[-0.015em] text-ink">{item.title}</h4>
-                  <span className="label text-[10.5px]">{item.status}</span>
+                  <span className="label">{item.status}</span>
                 </div>
                 {item.id === "dj" ? (
                   <DjPlayButton />
                 ) : item.hint ? (
-                  <p className="label mt-auto hidden pt-5 text-[10.5px] text-faint [@media(hover:hover)]:block">
+                  <p className="label mt-auto hidden pt-5 text-muted [@media(hover:hover)]:block">
                     {item.hint}
                   </p>
                 ) : null}

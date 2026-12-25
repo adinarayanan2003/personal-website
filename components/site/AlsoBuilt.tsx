@@ -112,13 +112,13 @@ export function AlsoBuilt({ items }: { items: Project[] }) {
                   >
                     {p.title}
                   </span>
-                  <span className="label text-[10.5px]">{p.label}</span>
+                  <span className="label">{p.label}</span>
                 </span>
                 <span className="text-[15px] leading-relaxed text-muted">
                   {p.summary}
                   {p.outcome ? <span className="text-accent-hi"> {p.outcome}.</span> : null}
                 </span>
-                <span className="flex items-baseline gap-4 font-mono text-[12px] text-faint md:justify-end">
+                <span className="flex items-baseline gap-4 font-mono text-[11px] text-muted md:justify-end">
                   <span>{joinWords(p.tech)}</span>
                   {!finePointer ? (
                     <span className="text-muted underline decoration-line-2 underline-offset-4">

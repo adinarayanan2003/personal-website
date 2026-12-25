@@ -52,7 +52,7 @@ export function HeroCarousel({ slides }: { slides: Project[] }) {
                 i === index ? "opacity-100" : "pointer-events-none translate-y-1 opacity-0",
               )}
             >
-              <p className="label text-[10.5px]">{slide.label}</p>
+              <p className="label">{slide.label}</p>
               <h3 className="mt-2 text-[20px] font-semibold tracking-[-0.02em] text-ink">{slide.title}</h3>
               <Link
                 href={`/work/${slide.slug}`}
@@ -97,7 +97,7 @@ export function HeroCarousel({ slides }: { slides: Project[] }) {
             </button>
           ))}
         </div>
-        <span className="label text-[10.5px]">Recent work</span>
+        <span className="label">Recent work</span>
       </div>
     </div>
   );

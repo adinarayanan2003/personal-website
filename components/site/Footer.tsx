@@ -17,12 +17,12 @@ export function Footer() {
         </div>
 
         <div className="flex items-center justify-between gap-8 md:justify-end">
-          <p className="font-mono text-[12px] uppercase tracking-[0.08em]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em]">
             {site.location.split(",")[0]} <span className="text-faint">·</span> <LocalTime timeZone={site.timeZone} /> IST
           </p>
           <a href="#top" className="group inline-flex items-center gap-2 transition-colors hover:text-ink">
             Back to top
-            <ArrowUp className="size-3 transition-transform duration-300 group-hover:-translate-y-0.5" />
+            <ArrowUp className="size-3.5 transition-transform duration-300 group-hover:-translate-y-0.5" />
           </a>
         </div>
       </div>

@@ -317,7 +317,7 @@ export function GameWindow({ game, onClose }: { game: GameName; onClose: () => v
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="label text-[10.5px] text-faint">Mini-game</p>
+            <p className="label text-muted">Mini-game</p>
             <h2 id={titleId} className="mt-1 text-[22px] font-semibold tracking-[-0.02em] text-ink">
               {def.title}
             </h2>
@@ -352,7 +352,7 @@ export function GameWindow({ game, onClose }: { game: GameName; onClose: () => v
           {phase === "done" && result ? (
             <div className="absolute inset-0 grid place-items-center bg-bg/70 p-4 text-center">
               <div role="status">
-                <p className="text-[24px] font-semibold tracking-[-0.02em] text-ink">Final score {result.score}</p>
+                <p className="font-display text-[30px] tracking-[-0.015em] text-ink">Final score {result.score}</p>
                 {result.newBest ? <p className="label mt-1 text-accent">New best!</p> : null}
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
                   <button
@@ -376,14 +376,14 @@ export function GameWindow({ game, onClose }: { game: GameName; onClose: () => v
           ) : null}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 font-mono text-[12px] uppercase tracking-[0.1em] tabular-nums">
-          <span className="text-faint">
+        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 font-mono text-[11px] uppercase tracking-[0.1em] tabular-nums">
+          <span className="text-muted">
             Score <span className="text-ink">{score}</span>
           </span>
-          <span className="text-faint">
+          <span className="text-muted">
             Time <span className={cn(left <= 5 && phase === "playing" ? "text-warm" : "text-ink")}>{left}s</span>
           </span>
-          <span className="text-faint">
+          <span className="text-muted">
             Best <span className="text-ink">{best}</span>
           </span>
         </div>
