@@ -17,10 +17,10 @@ export default function NotFound() {
       <div className="page-x flex flex-1 flex-col justify-center py-24">
         <p className="label flex items-center gap-2.5">
           <PixelMark className="size-4 text-accent" />
-          <span className="text-faint">404</span>
+          <span className="text-muted">404</span>
           <span>Not found</span>
         </p>
-        <h1 className="mt-5 max-w-[640px] text-[clamp(34px,7vw,56px)] font-semibold leading-[1.02] tracking-[-0.04em] text-ink">
+        <h1 className="mt-5 max-w-[640px] font-display text-[clamp(38px,7.6vw,64px)] leading-[1] tracking-[-0.02em] text-ink">
           This page drifted off the map.
         </h1>
         <p className="mt-6 max-w-[440px] text-[16px] leading-[1.65] text-ink-2">

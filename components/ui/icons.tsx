@@ -26,26 +26,23 @@ export function XIcon(props: IconProps) {
   );
 }
 
-export function ArrowRight(props: IconProps) {
+/* Arrows are drawn in cells on a 7 by 7 grid, like the play and stop marks: size them in multiples of 7px. */
+function PixelIcon({ d, ...props }: IconProps & { d: string }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden {...props}>
-      <path d="M3 8h10M9 4l4 4-4 4" strokeLinecap="square" />
+    <svg viewBox="0 0 7 7" fill="currentColor" shapeRendering="crispEdges" aria-hidden {...props}>
+      <path d={d} />
     </svg>
   );
+}
+
+export function ArrowRight(props: IconProps) {
+  return <PixelIcon d="M0 3h7v1H0zM5 2h1v1H5zM5 4h1v1H5zM4 1h1v1H4zM4 5h1v1H4z" {...props} />;
 }
 
 export function ArrowUpRight(props: IconProps) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden {...props}>
-      <path d="M5 11l6-6M6 5h5v5" strokeLinecap="square" />
-    </svg>
-  );
+  return <PixelIcon d="M2 1h4v4H5V2H2zM4 2h1v1H4zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1z" {...props} />;
 }
 
 export function ArrowUp(props: IconProps) {
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden {...props}>
-      <path d="M8 13V3M4 7l4-4 4 4" strokeLinecap="square" />
-    </svg>
-  );
+  return <PixelIcon d="M3 0h1v7H3zM2 1h1v1H2zM4 1h1v1H4zM1 2h1v1H1zM5 2h1v1H5z" {...props} />;
 }

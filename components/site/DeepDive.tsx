@@ -64,13 +64,13 @@ export function DeepDive({ project, next }: { project: Project; next: Project })
   return (
     <main className="page-x pb-24 pt-10 sm:pt-14">
       <Link href="/#work" className="label inline-flex items-center gap-2 hover:text-ink">
-        <ArrowRight className="size-3 rotate-180" />
+        <ArrowRight className="size-3.5 rotate-180" />
         All work
       </Link>
 
       <header className="mt-10 max-w-[760px] sm:mt-14">
         <p className="label">{project.label}</p>
-        <h1 className="mt-4 text-[clamp(36px,7vw,64px)] font-semibold leading-[1] tracking-[-0.04em] text-ink">
+        <h1 className="mt-4 font-display text-[clamp(40px,7.6vw,76px)] leading-[0.98] tracking-[-0.02em] text-ink">
           {project.title}
         </h1>
         <p className="mt-6 max-w-[600px] text-[17px] leading-[1.65] text-ink-2 sm:text-[18px]">
@@ -98,7 +98,7 @@ export function DeepDive({ project, next }: { project: Project; next: Project })
                 />
               ))}
             </div>
-            {project.hint ? <p className="label hidden text-[10.5px] text-faint [@media(hover:hover)]:block">{project.hint}</p> : null}
+            {project.hint ? <p className="label hidden text-muted [@media(hover:hover)]:block">{project.hint}</p> : null}
           </div>
         </div>
 
@@ -115,7 +115,7 @@ export function DeepDive({ project, next }: { project: Project; next: Project })
               >
                 <h2
                   className={cn(
-                    "text-[24px] font-semibold tracking-[-0.025em] transition-colors duration-500 sm:text-[28px]",
+                    "font-display text-[28px] leading-[1.1] tracking-[-0.015em] transition-colors duration-500 sm:text-[34px]",
                     !done && i === active ? "text-ink" : "text-faint",
                   )}
                 >
@@ -124,7 +124,7 @@ export function DeepDive({ project, next }: { project: Project; next: Project })
                 <p
                   className={cn(
                     "mt-3 max-w-[440px] text-[17px] leading-[1.65] transition-colors duration-500",
-                    !done && i === active ? "text-ink-2" : "text-faint",
+                    !done && i === active ? "text-ink-2" : "text-muted",
                   )}
                 >
                   {step.text}
@@ -142,7 +142,7 @@ export function DeepDive({ project, next }: { project: Project; next: Project })
                 ))}
               </div>
             ) : null}
-            <p className="text-[14px] text-faint">
+            <p className="text-[14px] text-muted">
               Built with <span className="text-ink-2">{joinWords(project.tech)}</span>.
             </p>
             {project.href ? (
@@ -160,9 +160,9 @@ export function DeepDive({ project, next }: { project: Project; next: Project })
         className="group mt-24 flex flex-col gap-2 border-t border-line pt-8 sm:flex-row sm:items-center sm:justify-between"
       >
         <span className="label">Next</span>
-        <span className="flex items-center gap-3 text-[28px] font-semibold tracking-[-0.03em] text-ink sm:text-[36px]">
+        <span className="flex items-center gap-3 font-display text-[32px] tracking-[-0.02em] text-ink sm:text-[44px]">
           {next.title}
-          <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
+          <ArrowRight className="size-[21px] transition-transform duration-300 group-hover:translate-x-1" />
         </span>
       </Link>
     </main>

@@ -69,12 +69,12 @@ export function DjMode() {
         <div
           role="status"
           data-dj-control
-          className="glass px-frame px-sm pointer-events-auto flex h-10 items-center gap-3 pl-4 pr-1.5 font-mono text-[11.5px] uppercase tracking-[0.1em] text-ink-2 [--frame:var(--color-line-2)]"
+          className="glass px-frame px-sm pointer-events-auto flex h-10 items-center gap-3 pl-4 pr-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-ink-2 [--frame:var(--color-line-2)]"
         >
           <BeatDot />
           <span>DJ mode</span>
-          <span className="text-faint">{bpm} BPM</span>
-          <span className="hidden text-faint sm:inline">Esc to stop</span>
+          <span className="text-muted">{bpm} BPM</span>
+          <span className="hidden text-muted sm:inline">Esc to stop</span>
           <button
             type="button"
             onClick={stop}
@@ -177,14 +177,14 @@ function Armed({ onMute }: { onMute: () => void }) {
     <div className="fade-in pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4" style={{ "--d": "1200ms" } as React.CSSProperties}>
       <div
         data-dj-control
-        className="glass pointer-events-auto flex h-10 items-center gap-3 rounded-full border border-line-2 pl-4 pr-1.5 font-mono text-[11.5px] uppercase tracking-[0.1em] text-ink-2"
+        className="glass px-frame px-sm pointer-events-auto flex h-10 items-center gap-3 pl-4 pr-1.5 [--frame:var(--color-line-2)] font-mono text-[11px] uppercase tracking-[0.1em] text-ink-2"
       >
-        <span aria-hidden className="block size-[7px] animate-pulse rounded-full bg-warm" />
-        <button type="button" onClick={() => void start()} className="hover:text-ink">
+        <span aria-hidden className="blink block size-[7px] bg-warm" />
+        <button type="button" onClick={() => void start()} className="transition-colors hover:text-ink">
           <span className="sm:hidden">Tap for sound</span>
           <span className="hidden sm:inline">DJ set ready · click anywhere</span>
         </button>
-        <button type="button" onClick={onMute} className="h-7 rounded-full px-3 text-[11px] text-faint transition-colors hover:text-ink">
+        <button type="button" onClick={onMute} className="h-7 px-3 text-[11px] text-muted transition-colors hover:text-ink">
           Mute
         </button>
       </div>
@@ -299,7 +299,7 @@ export function DjPlayButton() {
         {playing ? "Stop the music" : "Play a short set"}
       </button>
       <BeatMakerButton />
-      <span className="label hidden text-[10.5px] text-faint [@media(hover:hover)]:inline">or type DJ anywhere</span>
+      <span className="label hidden text-muted [@media(hover:hover)]:inline">or type DJ anywhere</span>
     </div>
   );
 }

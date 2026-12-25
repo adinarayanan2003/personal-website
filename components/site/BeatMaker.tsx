@@ -170,7 +170,7 @@ function BeatMakerWindow({ initial, onClose }: { initial: Pattern; onClose: () =
         <div className="mt-6 grid grid-cols-[44px_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-x-3">
           {TRACKS.map((track, t) => (
             <div key={track} className="contents">
-              <p className="label text-[10px] sm:text-[11px]">{track}</p>
+              <p className="label">{track}</p>
               <div className="grid grid-cols-16 gap-[3px] sm:gap-1">
                 {pat.steps[t].map((on, s) => (
                   <button
@@ -206,7 +206,7 @@ function BeatMakerWindow({ initial, onClose }: { initial: Pattern; onClose: () =
             {playing ? "Stop" : "Play"}
           </button>
 
-          <label className="flex items-center gap-3 font-mono text-[12px] text-muted">
+          <label className="flex items-center gap-3 font-mono text-[11px] text-muted">
             <span className="w-[54px] tabular-nums text-ink-2">{pat.bpm} BPM</span>
             <input
               type="range"

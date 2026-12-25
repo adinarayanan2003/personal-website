@@ -21,33 +21,14 @@
 
 /* Other themes are generated from lib/theme.ts (themeCss) and injected by layout.tsx. */
 
-/* The site uses exactly two typefaces. Drop the files into public/fonts/ with these names. */
-@font-face {
-  font-family: "EK Modena Mono";
-  src:
-    local("EK Modena Mono"),
-    local("EKModenaMono-Regular"),
-    url("/fonts/EKModenaMono-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Proto Mono";
-  src:
-    local("Proto Mono"),
-    local("ProtoMono-Regular"),
-    url("/fonts/ProtoMono-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
+/* Typefaces are self-hosted from app/fonts and set up in app/fonts.ts. */
 @theme {
-  /* Body and headings: EK Modena Mono. Labels and small caps (font-mono): Proto Mono. */
-  --font-sans: "EK Modena Mono", "Proto Mono", monospace;
-  --font-mono: "Proto Mono", "EK Modena Mono", monospace;
+  /* Large headings: a serif drawn in pixels, like everything else here. Too rough below about 24px. */
+  --font-display: var(--font-redaction), Georgia, serif;
+  /* Body, and small headings in semibold. */
+  --font-sans: var(--font-familjen), system-ui, sans-serif;
+  /* Labels. A pixel face, sharpest at 11px and its multiples. */
+  --font-mono: var(--font-departure), ui-monospace, monospace;
 }
 
 @layer base {
@@ -113,15 +94,15 @@
 
   .label {
     font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: 11px;
     line-height: 1.4;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--color-muted);
   }
 
   .glass {
-    background: color-mix(in srgb, var(--color-panel) 62%, transparent);
+    background: color-mix(in srgb, var(--color-panel) 90%, transparent);
     -webkit-backdrop-filter: blur(16px) saturate(140%);
     backdrop-filter: blur(16px) saturate(140%);
   }
@@ -194,6 +175,27 @@
     outline-offset: -4px;
   }
 
+
+  /* Shades the 3D world where text sits on it: behind the copy, along the foot of the
+     opening shot, and under the section list on the right. */
+  .world-scrim {
+    --shade: color-mix(in srgb, var(--color-bg) 82%, transparent);
+    background: linear-gradient(to top, var(--color-bg) 20%, color-mix(in srgb, var(--color-bg) 78%, transparent) 46%, transparent 70%);
+  }
+
+  @media (width >= 40rem) {
+    .world-scrim {
+      background:
+        linear-gradient(to right, var(--color-bg), color-mix(in srgb, var(--color-bg) 72%, transparent) 30%, transparent 60%),
+        linear-gradient(to left, var(--shade), var(--shade) 90px, transparent 260px),
+        linear-gradient(to top, var(--shade), var(--shade) 40px, transparent 170px);
+    }
+  }
+
+  /* A square light that blinks on and off in steps, like the rest of the pixel work. */
+  .blink {
+    animation: blink 1.6s steps(1) infinite;
+  }
 
   /* Underlined text link with a nudging arrow, used for primary actions. */
   .text-link {
@@ -289,6 +291,12 @@
   }
 }
 
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
 @keyframes progress {
   from {
     transform: scaleX(0);
@@ -307,7 +315,8 @@
   }
 
   .rise-line > span,
-  .fade-in {
+  .fade-in,
+  .blink {
     animation: none;
   }
 }

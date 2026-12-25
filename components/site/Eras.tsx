@@ -72,9 +72,9 @@ export function Eras({ eras }: { eras: Era[] }) {
     <div className="mt-10 sm:mt-14">
       <EraMap eras={eras} lit={lit} scrub={scrub} tint={latest?.tone ?? "neutral"} onActive={setActive} onScrub={setScrub} />
 
-      <p className="label mt-3 flex min-h-[18px] items-center gap-2 text-[10.5px]">
+      <p className="label mt-3 flex min-h-[18px] items-center gap-2">
         {scrub === null ? (
-          <span className="text-faint">Drag along the timeline to travel back</span>
+          <span className="text-muted">Drag along the timeline to travel back</span>
         ) : (
           <>
             <span className="text-ink">{formatYear(scrub)}</span>
@@ -103,10 +103,10 @@ export function Eras({ eras }: { eras: Era[] }) {
               )}
             >
               <div className="flex items-baseline justify-between gap-3">
-                <p className={cn("font-mono text-[12.5px] uppercase tracking-[0.06em]", TEXT_TONE[era.tone])}>
+                <p className={cn("font-mono text-[11px] uppercase tracking-[0.06em]", TEXT_TONE[era.tone])}>
                   {era.years}
                 </p>
-                <p className="label text-[10.5px]">{era.kicker}</p>
+                <p className="label">{era.kicker}</p>
               </div>
               <h3 className="mt-4 text-[18px] font-semibold leading-snug tracking-[-0.02em] text-ink">
                 {era.href ? (

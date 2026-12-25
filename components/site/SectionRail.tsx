@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils";
 /**
  * Wayfinding for a one-page site, in place of a menu bar: a numbered list of sections on
  * the right edge, each with a hairline that lights and lengthens for the current one.
- * Wide screens show every name; narrower ones show the current one and the rest on
- * hover. Hidden on small screens, where scrolling is the navigation. In DJ mode the
- * hairlines turn into a level meter.
+ * Names show wherever there is room for them, and on hover everywhere else. Hidden on
+ * small screens, where scrolling is the navigation. In DJ mode the hairlines turn into a
+ * level meter.
  */
 export function SectionRail() {
   const [active, setActive] = useState<string>(sections[0].href);
@@ -65,29 +65,32 @@ export function SectionRail() {
   return (
     <nav
       aria-label="Sections"
-      className="group/rail fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 md:block lg:right-7"
+      className="group/rail fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 md:block lg:right-5"
     >
       <ol className="flex flex-col items-end gap-1">
         {sections.map((s, i) => {
           const on = active === s.href;
+          // Names fit beside the page column on wide screens, and over the 3D world on any.
+          const roomy = active === "#top" || active === "#work";
           return (
             <li key={s.href}>
               <a
                 href={s.href}
                 aria-current={on ? "true" : undefined}
-                className="group/item flex items-center justify-end gap-3 rounded-full py-1.5 pl-3 focus-visible:outline-offset-2"
+                className="group/item flex items-center justify-end gap-2.5 py-1.5 pl-3 focus-visible:outline-offset-2"
               >
                 <span
                   className={cn(
-                    "flex items-baseline gap-2 font-mono text-[11px] uppercase tracking-[0.16em] [text-shadow:0_1px_10px_var(--color-bg)]",
+                    "flex items-baseline gap-2 font-mono text-[11px] uppercase tracking-[0.1em] [text-shadow:0_1px_10px_var(--color-bg)]",
                     "transition-[opacity,transform,color] duration-300 ease-soft",
-                    // Wide screens list every section; narrower ones name only the current one until hovered.
-                    on
-                      ? "text-ink"
-                      : "translate-x-1 text-muted opacity-0 group-hover/item:text-ink group-hover/rail:translate-x-0 group-hover/rail:opacity-100 group-focus-within/rail:translate-x-0 group-focus-within/rail:opacity-100 lg:translate-x-0 lg:opacity-70",
+                    on ? "text-ink" : "text-muted group-hover/item:text-ink",
+                    // Otherwise the names wait for a hover, so they never sit on top of the page.
+                    !(on && roomy) &&
+                      "translate-x-1 opacity-0 group-hover/rail:translate-x-0 group-hover/rail:opacity-100 group-focus-within/rail:translate-x-0 group-focus-within/rail:opacity-100 min-[1440px]:translate-x-0 min-[1440px]:opacity-100",
+                    roomy && "lg:translate-x-0 lg:opacity-100",
                   )}
                 >
-                  <span className={cn("text-[9.5px] tabular-nums", on ? "text-accent-hi" : "text-faint")}>{String(i + 1).padStart(2, "0")}</span>
+                  <span className={cn("tabular-nums", on && "text-accent-hi")}>{String(i + 1).padStart(2, "0")}</span>
                   {s.label}
                 </span>
                 <span
@@ -96,10 +99,10 @@ export function SectionRail() {
                   }}
                   aria-hidden
                   className={cn(
-                    "block h-[2px] rounded-full",
+                    "block h-[2px]",
                     dj ? "transition-none" : "transition-[width,background-color,box-shadow] duration-500 ease-soft",
                     on
-                      ? "w-8 bg-accent-hi shadow-[0_0_12px_var(--color-accent)]"
+                      ? "w-7 bg-accent-hi shadow-[0_0_12px_var(--color-accent)]"
                       : "w-4 bg-faint group-hover/item:w-6 group-hover/item:bg-ink-2",
                   )}
                 />

@@ -22,7 +22,7 @@ export function Contact() {
             <div className="flex h-full max-w-[560px] flex-col lg:min-h-[352px]">
               <h2
                 id="contact-title"
-                className="text-[44px] font-semibold leading-[0.98] tracking-[-0.045em] text-ink sm:text-[64px]"
+                className="font-display text-[50px] leading-[0.98] tracking-[-0.02em] text-ink sm:text-[76px]"
               >
                 Get in touch
               </h2>
@@ -33,7 +33,7 @@ export function Contact() {
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <a
                   href={`mailto:${site.email}`}
-                  className="px-frame px-sm inline-flex h-11 items-center gap-2 bg-ink px-5 text-[14.5px] font-medium text-bg transition-colors [--frame:transparent] transition-colors hover:bg-accent-hi"
+                  className="px-frame px-sm inline-flex h-11 items-center gap-2 bg-ink px-5 text-[14.5px] font-medium text-bg [--frame:transparent] transition-colors hover:bg-accent-hi"
                 >
                   Email me
                   <ArrowUpRight className="size-3.5" />
@@ -52,7 +52,7 @@ export function Contact() {
                     >
                       <Icon className="size-[15px]" />
                       <span className="sr-only">{label}: </span>
-                      <span className="font-mono text-[12px]">{handle}</span>
+                      <span className="font-mono text-[11px]">{handle}</span>
                     </a>
                   </li>
                 ))}
