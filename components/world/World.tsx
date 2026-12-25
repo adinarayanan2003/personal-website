@@ -4,33 +4,52 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 
 import Link from "next/link";
 
+import { CopyEmail } from "@/components/site/CopyEmail";
+import { DjPlayButton } from "@/components/site/DjMode";
 import { PlayButton } from "@/components/site/GameWindow";
 import { LocalTime } from "@/components/site/LocalTime";
-import { useThemeName } from "@/components/site/ThemeSwitch";
-import { ArrowRight, ArrowUpRight } from "@/components/ui/icons";
-import { projects, site, type Project } from "@/lib/data";
+import { ArrowRight, ArrowUpRight, GitHubIcon, LinkedInIcon, XIcon } from "@/components/ui/icons";
+import { Redacted } from "@/components/ui/Redacted";
+import { about, eras, moreProjects, offClock, projects, site, stack, type Project } from "@/lib/data";
 
 import type { WorldHandle } from "./engine";
 import { BEAT_VH, beatsFor, type Beat } from "./timeline";
 
-/** The projects the flight visits, in order. Each has a place built for it in places/. */
-const ROUTE = ["subcompiq", "diag-ai", "owly", "agentic-video-editor", "expos"];
+/** Projects with a stop of their own, in order. Each has a place built for it in places/. */
+const ROUTE = ["owly", "agentic-video-editor"];
 const flight = ROUTE.map((slug) => projects.find((p) => p.slug === slug)).filter((p): p is Project => !!p);
-const beats = beatsFor(flight.map((p) => ({ slug: p.slug, steps: p.dive?.length ?? 0 })));
-const firstArrive = beats.findIndex((b) => b.kind === "place");
+const beats = beatsFor([
+  ...flight.map((p) => ({ slug: p.slug, steps: p.dive?.length ?? 0 })),
+  { slug: "oracle", steps: 3 },
+  { slug: "systems", steps: 2 },
+  { slug: "eras", steps: eras.length },
+  { slug: "about", steps: 1 + offClock.length },
+  { slug: "contact", steps: 1 },
+]);
+/** Stops that hold several projects: a list to pick from, and the chosen one's story below. */
+const all = [...projects, ...moreProjects];
+const pick = (...slugs: string[]) => slugs.map((slug) => all.find((p) => p.slug === slug)!);
+const GROUPS: Record<string, { title: string; items: Project[] }> = {
+  oracle: { title: "Oracle", items: pick("subcompiq", "diag-ai", "genparse-ai") },
+  systems: { title: "Systems", items: pick("expos", "dns-resolver") },
+};
+const beatOf = (slug: string) => beats.findIndex((b) => b.kind === "place" && b.slug === slug);
+const ANCHORS = [
+  { id: "work", from: 1, to: beatOf("eras") },
+  { id: "eras", from: beatOf("eras"), to: beatOf("about") },
+  { id: "about", from: beatOf("about"), to: beatOf("contact") },
+  { id: "contact", from: beatOf("contact"), to: beatOf("contact") + 1 },
+];
 const bySlug = (slug: string) => flight.find((p) => p.slug === slug)!;
 const two = (n: number) => String(n).padStart(2, "0");
 
 /**
- * The top of the homepage: a 3D world the camera flies through as the page scrolls,
- * one screen per project (see engine.ts), with one text panel per beat. Parked at a
- * project, its story plays by itself; swiping or dragging sideways, the arrow keys, a
+ * The homepage: a 3D world the camera flies through as the page scrolls, one screen per
+ * stop (see engine.ts), with one text panel per beat. Parked at a stop, its story plays by itself; swiping or dragging sideways, the arrow keys, a
  * sideways trackpad scroll or the ‹ › buttons step through it by hand, and stepping past
- * either end moves on to the neighbouring project. Falls back to the flat hero and work
- * grid without WebGL.
+ * either end moves on to the neighbouring stop. Falls back to the flat sections without WebGL.
  */
 export function World({ fallback }: { fallback: ReactNode }) {
-  const theme = useThemeName();
   const trackRef = useRef<HTMLElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const tagRef = useRef<HTMLDivElement>(null);
@@ -49,13 +68,12 @@ export function World({ fallback }: { fallback: ReactNode }) {
       if (disposed) return;
       world.current = createWorld({ mount, track, tagLayer, beats, panels: () => panels.current, onFail: () => setFailed(true) });
     });
-    // A new theme rebuilds the world in its colours.
     return () => {
       disposed = true;
       world.current?.dispose();
       world.current = null;
     };
-  }, [theme]);
+  }, []);
 
   // Sideways input steps through the story of the project on screen.
   useEffect(() => {
@@ -144,12 +162,9 @@ export function World({ fallback }: { fallback: ReactNode }) {
     <section ref={trackRef} aria-label="Selected work" className="relative" style={{ height: `${(beats.length - 1) * BEAT_VH + 100}vh` }}>
       {/* Anchors for the section rail and in-page links. */}
       <div id="top" aria-hidden className="pointer-events-none absolute inset-x-0 top-0" style={{ height: `${BEAT_VH}vh` }} />
-      <div
-        id="work"
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0"
-        style={{ top: `${firstArrive * BEAT_VH}vh`, height: `${(beats.length - 1 - firstArrive) * BEAT_VH}vh` }}
-      />
+      {ANCHORS.map(({ id, from, to }) => (
+        <div key={id} id={id} aria-hidden className="pointer-events-none absolute inset-x-0" style={{ top: `${from * BEAT_VH}vh`, height: `${(to - from) * BEAT_VH}vh` }} />
+      ))}
 
       {/* touch-action: vertical swipes scroll the page, sideways ones are ours. */}
       <div ref={stageRef} className="sticky top-0 h-svh touch-pan-y overflow-hidden">
@@ -171,6 +186,7 @@ export function World({ fallback }: { fallback: ReactNode }) {
             }}
             onFocus={() => goTo(i)}
             onStep={step}
+            onSeek={(i) => world.current?.seek(i)}
           />
         ))}
       </div>
@@ -184,12 +200,14 @@ function Panel({
   panelRef,
   onFocus,
   onStep,
+  onSeek,
 }: {
   beat: Beat;
   first: boolean;
   panelRef: (el: HTMLElement | null) => void;
   onFocus: () => void;
   onStep: (dir: 1 | -1) => void;
+  onSeek: (step: number) => void;
 }) {
   // Before the world loads, only the opening panel shows.
   const style: CSSProperties = first ? {} : { opacity: 0 };
@@ -228,14 +246,152 @@ function Panel({
     );
   }
 
-  if (beat.kind === "outro") {
+  const heading = "font-display text-[clamp(36px,5.4vw,62px)] leading-[1] tracking-[-0.02em] text-ink";
+  const place = "page-x absolute inset-x-0 bottom-[7vh] sm:bottom-[10vh]";
+
+  const group = GROUPS[beat.slug];
+  if (group) {
     return (
-      <div {...common} className="page-x absolute inset-x-0 bottom-[12vh]">
-        <p className="label">That&apos;s the main work</p>
-        <p className="mt-3 max-w-[440px] font-display text-[clamp(26px,3.4vw,36px)] leading-[1.1] tracking-[-0.015em] text-ink">
-          Smaller builds, the timeline and the rest are below.
-        </p>
-      </div>
+      <section {...common} aria-label={group.title} className={place}>
+        <h2 className={heading}>{group.title}</h2>
+        <ol className="mt-5 max-w-[440px] border-t border-line pt-2">
+          {group.items.map((p, j) => (
+            <li key={p.slug}>
+              <button
+                type="button"
+                data-dot
+                data-on={j === 0}
+                onClick={() => onSeek(j)}
+                className="group flex w-full items-center gap-4 py-1 text-left text-muted transition-colors duration-300 hover:text-ink data-[on=true]:text-ink sm:py-1.5"
+              >
+                <span className="text-[16px] font-medium">{p.title}</span>
+                <span aria-hidden className="ml-auto block h-[3px] w-0 bg-accent-hi transition-[width] duration-300 group-data-[on=true]:w-5" />
+              </button>
+            </li>
+          ))}
+        </ol>
+        <ol className="mt-3 grid max-w-[440px] border-t border-line pt-3">
+          {group.items.map((p, j) => (
+            <li key={p.slug} data-step={j} className="col-start-1 row-start-1" style={{ opacity: j === 0 ? 1 : 0 }}>
+              <p className="text-[14.5px] leading-relaxed text-ink-2">
+                {p.summary}
+                {p.outcome ? <span className="text-accent-hi"> {p.outcome}.</span> : null}
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+                {p.dive?.length ? (
+                  <Link href={`/work/${p.slug}`} className="text-link text-[14.5px]">
+                    Step by step
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                ) : null}
+                {p.game ? <PlayButton game={p.game} className="text-[14.5px]" /> : null}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
+
+  if (beat.slug === "eras") {
+    return (
+      <section {...common} aria-label="Timeline" className={place}>
+        <h2 className={heading}>Timeline</h2>
+        <ol className="mt-5 max-w-[400px] border-t border-line pt-2">
+          {eras.map((e, j) => (
+            <li key={e.id}>
+              <button
+                type="button"
+                data-dot
+                data-on={j === 0}
+                onClick={() => onSeek(j)}
+                className="group flex w-full items-center gap-4 py-1 text-left text-muted transition-colors duration-300 hover:text-ink data-[on=true]:text-ink sm:py-1.5"
+              >
+                <span className="w-[104px] shrink-0 font-mono text-[11px] uppercase tracking-[0.06em]">{e.years}</span>
+                <span className="text-[15px] font-medium">{e.title}</span>
+                <span aria-hidden className="ml-auto block h-[3px] w-0 bg-accent-hi transition-[width] duration-300 group-data-[on=true]:w-5" />
+              </button>
+            </li>
+          ))}
+        </ol>
+        <ol className="mt-3 grid max-w-[400px] border-t border-line pt-3">
+          {eras.map((e, j) => (
+            <li key={e.id} data-step={j} className="col-start-1 row-start-1 min-h-[72px] text-[14.5px] leading-relaxed text-ink-2" style={{ opacity: j === 0 ? 1 : 0 }}>
+              {e.redacted ? <Redacted text={e.body} active className="text-[13px] text-ink-2" /> : e.body}
+              {e.id === "dao" ? (
+                <div className="mt-1.5">
+                  <PlayButton game="sarcophagus" className="text-[14.5px]" />
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
+
+  if (beat.slug === "about") {
+    const caps = [
+      { title: "What I work with", text: stack.flatMap((r) => r.items).join(", ") },
+      ...offClock.map((o) => ({ title: o.title, text: `Outside work · ${o.status}` })),
+    ];
+    return (
+      <section {...common} aria-label="About" className={place}>
+        <h2 className={heading}>About</h2>
+        <p className="mt-4 max-w-[480px] text-[15px] leading-relaxed text-ink-2 sm:text-[16px]">{about}</p>
+        <div className="mt-5 max-w-[460px] border-t border-line pt-4">
+          <ol className="grid">
+            {caps.map((c, j) => (
+              <li key={c.title} data-step={j} className="col-start-1 row-start-1" style={{ opacity: j === 0 ? 1 : 0 }}>
+                <p className="text-[17px] font-semibold tracking-[-0.015em] text-ink">{c.title}</p>
+                <p className="mt-1 text-[14.5px] leading-relaxed text-muted">{c.text}</p>
+                {j === caps.length - 1 ? <DjPlayButton /> : null}
+              </li>
+            ))}
+          </ol>
+          <Steps n={caps.length} onStep={onStep} />
+        </div>
+      </section>
+    );
+  }
+
+  if (beat.slug === "contact") {
+    const socials = [
+      { ...site.social.github, Icon: GitHubIcon },
+      { ...site.social.linkedin, Icon: LinkedInIcon },
+      { ...site.social.x, Icon: XIcon },
+    ];
+    return (
+      <section {...common} aria-label="Contact" className={place}>
+        <h2 className="font-display text-[clamp(44px,6vw,76px)] leading-[0.98] tracking-[-0.02em] text-ink">Get in touch</h2>
+        <p className="mt-4 max-w-[440px] text-[16px] leading-relaxed text-ink-2">Email is the fastest way to reach me.</p>
+        <div className="mt-6 flex max-w-[520px] flex-wrap items-center gap-3">
+          <a
+            href={`mailto:${site.email}`}
+            className="px-frame px-sm inline-flex h-11 items-center gap-2 bg-ink px-5 text-[14.5px] font-medium text-bg [--frame:transparent] transition-colors hover:bg-accent-hi"
+          >
+            Email me
+            <ArrowUpRight className="size-3.5" />
+          </a>
+          <CopyEmail email={site.email} className="max-w-full" />
+        </div>
+        <ul className="mt-6 flex max-w-[560px] flex-wrap gap-2">
+          {socials.map(({ label, handle, href, Icon }) => (
+            <li key={label}>
+              <a
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                className="glass px-frame px-sm inline-flex h-10 items-center gap-2.5 px-4 text-ink-2 transition-colors [--frame:var(--color-line-2)] hover:text-ink"
+              >
+                <Icon className="size-[15px]" />
+                <span className="sr-only">{label}: </span>
+                <span className="font-mono text-[11px]">{handle}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
     );
   }
 
@@ -312,5 +468,24 @@ function StepButton({ dir, onStep }: { dir: 1 | -1; onStep: (dir: 1 | -1) => voi
     >
       <ArrowRight className={dir > 0 ? "size-3.5" : "size-3.5 rotate-180"} />
     </button>
+  );
+}
+
+function Steps({ n, onStep }: { n: number; onStep: (dir: 1 | -1) => void }) {
+  return (
+    <div className="mt-4 flex items-center gap-3">
+      <StepButton dir={-1} onStep={onStep} />
+      <span aria-hidden className="flex items-center gap-1.5">
+        {Array.from({ length: n }, (_, j) => (
+          <span
+            key={j}
+            data-dot
+            data-on={j === 0}
+            className="block h-[3px] w-2 bg-line-2 transition-[width,background-color] duration-300 data-[on=true]:w-5 data-[on=true]:bg-ink"
+          />
+        ))}
+      </span>
+      <StepButton dir={1} onStep={onStep} />
+    </div>
   );
 }

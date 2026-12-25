@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { PixelField } from "@/components/pixel/PixelField";
-import { useThemeName } from "@/components/site/ThemeSwitch";
 import { ArrowUpRight } from "@/components/ui/icons";
 import { Redacted } from "@/components/ui/Redacted";
 import type { Era } from "@/lib/data";
 import { C, Gfx } from "@/lib/scenes/engine";
-import { sceneLUT, subscribeTheme, THEMES, type ThemeName } from "@/lib/theme";
+import { PALETTE, SCENE_LUT } from "@/lib/theme";
 import { cn, joinWords } from "@/lib/utils";
 
 const Y0 = 2020;
@@ -31,9 +30,8 @@ const TEXT_TONE: Record<Era["tone"], string> = {
 };
 
 /** The field behind the map while scrubbing takes the color of the chapter you're in. */
-const fieldTone = (theme: ThemeName, tone: Era["tone"]) => {
-  const t = THEMES[theme];
-  return tone === "warm" ? t.warmField : tone === "neutral" ? t.neutralField : t.field;
+const fieldTone = (tone: Era["tone"]) => {
+  return tone === "warm" ? PALETTE.warmField : tone === "neutral" ? PALETTE.neutralField : PALETTE.field;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -157,7 +155,6 @@ function EraMap({
   const release = useRef<() => void>(() => {});
   // Mount the tinted field on first use, then keep it so it can fade out.
   const [fieldOn, setFieldOn] = useState(false);
-  const themeName = useThemeName();
 
   litRef.current = lit;
   scrubRef.current = scrub;
@@ -302,7 +299,7 @@ function EraMap({
 
       const out = pixels;
       const buf = g.buf;
-      const LUT = sceneLUT();
+      const LUT = SCENE_LUT;
       for (let i = 0; i < buf.length; i++) out[i] = LUT[buf[i]];
       ctx.putImageData(image, 0, 0);
 
@@ -394,7 +391,6 @@ function EraMap({
       schedule();
     });
     resizeObserver.observe(wrap);
-    const unsubscribeTheme = subscribeTheme(schedule);
     const io = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
@@ -415,7 +411,6 @@ function EraMap({
       if (timer) window.clearTimeout(timer);
       cancelAnimationFrame(back);
       resizeObserver.disconnect();
-      unsubscribeTheme();
       io.disconnect();
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
@@ -447,7 +442,7 @@ function EraMap({
     <div className="px-frame isolate overflow-hidden bg-panel px-3 py-4 sm:px-5 sm:py-5">
       {fieldOn ? (
         <PixelField
-          palette={[...fieldTone(themeName, tint)]}
+          palette={[...fieldTone(tint)]}
           originX={0.5}
           originY={0.45}
           radius={0.7}

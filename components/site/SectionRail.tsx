@@ -71,7 +71,7 @@ export function SectionRail() {
         {sections.map((s, i) => {
           const on = active === s.href;
           // Names fit beside the page column on wide screens, and over the 3D world on any.
-          const roomy = active === "#top" || active === "#work";
+          const roomy = true;
           return (
             <li key={s.href}>
               <a

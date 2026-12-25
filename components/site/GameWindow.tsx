@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { GAMES, type GameName } from "@/lib/games";
 import type { Game } from "@/lib/games/types";
 import { Gfx, type Pointer } from "@/lib/scenes/engine";
-import { sceneLUT, subscribeTheme } from "@/lib/theme";
+import { SCENE_LUT } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const FPS = 30;
@@ -109,7 +109,7 @@ export function GameWindow({ game, onClose }: { game: GameName; onClose: () => v
 
     const paint = () => {
       if (!image || !pixels) return;
-      const lut = sceneLUT();
+      const lut = SCENE_LUT;
       const buf = g.buf;
       for (let i = 0; i < buf.length; i++) pixels[i] = lut[buf[i]];
       ctx.putImageData(image, 0, 0);
@@ -231,7 +231,6 @@ export function GameWindow({ game, onClose }: { game: GameName; onClose: () => v
 
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
-    const unsubTheme = subscribeTheme(paint);
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerleave", onLeave);
@@ -243,7 +242,6 @@ export function GameWindow({ game, onClose }: { game: GameName; onClose: () => v
       raf = 0;
       phaseRef.current = "done";
       ro.disconnect();
-      unsubTheme();
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerleave", onLeave);

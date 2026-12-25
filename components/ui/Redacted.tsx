@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { useThemeName } from "@/components/site/ThemeSwitch";
-import { THEMES } from "@/lib/theme";
+import { PALETTE } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const IDLE = 0.18;
@@ -33,7 +32,7 @@ export function Redacted({ text, active, className }: { text: string; active: bo
   const [seed, setSeed] = useState(0);
   const levelRef = useRef(IDLE);
   // Marker shades for hidden letters; they flicker between these while the card is in use.
-  const SHADES = THEMES[useThemeName()].redact;
+  const SHADES = PALETTE.redact;
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

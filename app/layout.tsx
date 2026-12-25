@@ -2,9 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 
 import { DjMode } from "@/components/site/DjMode";
-import { ThemeKeys } from "@/components/site/ThemeSwitch";
 import { site } from "@/lib/data";
-import { THEME_BOOT_SCRIPT, themeCss } from "@/lib/theme";
 
 import { fontVariables } from "./fonts";
 
@@ -58,11 +56,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // suppressHydrationWarning: the boot script may set data-theme before React hydrates.
-    <html lang="en" className={fontVariables} suppressHydrationWarning>
+    <html lang="en" className={fontVariables}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
-        <style dangerouslySetInnerHTML={{ __html: themeCss() }} />
         <noscript>
           <style>{".reveal{opacity:1!important;transform:none!important}"}</style>
         </noscript>
@@ -70,7 +65,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         {children}
         <DjMode />
-        <ThemeKeys />
         <Analytics />
       </body>
     </html>

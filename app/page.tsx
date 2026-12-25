@@ -25,19 +25,19 @@ export default function Home() {
   return (
     <>
       <main id="main">
-        {/* The flight through the main projects; the flat hero and grid stand in without WebGL. */}
+        {/* The whole page as one flight; the flat sections stand in without WebGL. */}
         <World
           fallback={
             <>
               <Hero />
               <WorkGridSection />
+              <AlsoBuiltSection />
+              <ErasSection />
+              <About />
+              <Contact />
             </>
           }
         />
-        <AlsoBuiltSection />
-        <ErasSection />
-        <About />
-        <Contact />
       </main>
       <Footer />
       <SectionRail />

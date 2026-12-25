@@ -2,18 +2,17 @@
 
 import { useEffect, useRef } from "react";
 
-import { useThemeName } from "@/components/site/ThemeSwitch";
 
 import { pulse } from "@/lib/dj";
 import { createValueNoise, hexToRGBA32, maskGain, renderField, type FieldMask, type FieldShape } from "@/lib/pixel";
-import { THEMES } from "@/lib/theme";
+import { PALETTE } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 type PixelFieldProps = Partial<Omit<FieldShape, "levels">> & {
   className?: string;
   /** Size of one pixel in CSS px. Snapped so it lands on whole device pixels. */
   cell?: number;
-  /** Colors for levels 1..n. Level 0 is transparent, so the parent's background shows. Defaults to the theme's field. */
+  /** Colors for levels 1..n. Level 0 is transparent, so the parent's background shows. Defaults to the site's field. */
   palette?: string[];
   /** Ambient animation steps per second. Low on purpose, it gives the stepped pixel feel. */
   fps?: number;
@@ -45,8 +44,7 @@ export function PixelField({
 }: PixelFieldProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const themeName = useThemeName();
-  const paletteKey = (palette ?? THEMES[themeName].field).join(",");
+  const paletteKey = (palette ?? PALETTE.field).join(",");
 
   useEffect(() => {
     const wrap = wrapRef.current;

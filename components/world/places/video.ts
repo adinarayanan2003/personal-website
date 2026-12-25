@@ -1,146 +1,164 @@
 import * as THREE from "three";
 
-import { V, between, fade, lamp, ring, rod, seeded, setGlow, smooth, solid, type Place, type PlaceKit } from "../kit";
+import { V, ring, fade, setGlow, smooth, type Place, type PlaceKit } from "../kit";
+import { box, inGroup, light, limb } from "../objects";
+import { sprite, voxels } from "../voxels";
+import { shot } from "./shot";
+
+const PICTURES = [
+  ["TTTTTTTTT", "TTTTTTOOT", "TTTTTTOOT", "TTGTTTTTT", "TGGGTTGTT", "GGGGGGGGG", "GGGGGGGGG"],
+  ["DDDDDDDDD", "DDDIIIDDD", "DDDIIIDDD", "DDDDIDDDD", "DDOOOOODD", "DDOOOOODD", "DDOOOOODD"],
+  ["TTTTTTTTT", "TTTTTTTTT", "TOOOOOTTT", "TOIOIOOOT", "OOOOOOOOO", "GKGGGGKGG", "GGGGGGGGG"],
+  ["DDDDDDDDD", "DDDTTTDDD", "DDTTITTDD", "DDTITITDD", "DDTTITTDD", "DDDTTTDDD", "DDDDDDDDD"],
+  ["GGGGGGGGG", "GTTTTTTTG", "GTIITTTTG", "GTTTIITTG", "GTTTTTIIG", "GTTTTTTTG", "GGGGGGGGG"],
+];
 
 /**
- * Agentic Video Editor: an editor running as a service above a 3D timeline. An agent
- * sends it commands, each one lands on the timeline (trim, cut, title, colour), then a
- * playhead sweeps the cut and it compresses into one export that shoots away.
+ * Agentic Video Editor: a strip of film as long as a bus, and a robot arm that takes the
+ * commands: trim, cut, title, grade. Then the pieces close up and wind onto a reel.
  */
-export function video(kit: PlaceKit, anchor: THREE.Vector3): Place {
+export function video(kit: PlaceKit, A: THREE.Vector3): Place {
   const { pal } = kit;
-  const rnd = seeded(97);
-  const A = anchor;
-  const Y = 4;
-  const RAIL = { v: 0, a: 5, t: -5 };
+  const CELL = 0.95;
+  const W = 11 * CELL;
+  const Y = 3;
+  const FRONT = 1.2;
 
-  for (const z of Object.values(RAIL)) solid(kit, pal[9], [50, 0.3, 2.2], 0.15).position.set(A.x, Y - 1, A.z + z);
+  box(kit, pal[9], [66, 1, 20], A.x, 0.9, A.z - 2, 0.1);
+  box(kit, pal[10], [64, 0.8, 3], A.x, 1.8, A.z, 0.15);
+  [-10.6, -8.4].forEach((z) => box(kit, pal[11], [64, 0.4, 0.4], A.x, 1.6, A.z + z, 0.2));
 
-  // Video clips on the V rail; the third is the one that gets cut in two.
-  const spans: [number, number][] = [
-    [-23, -15],
-    [-14, -7],
-    [-6, 4],
-    [5, 13],
-    [14, 22],
-  ];
-  const clips = spans.map(([a, b], i) => ({ m: solid(kit, i % 2 ? pal[3] : pal[4], [b - a, 1.6, 1.8], 0.4), a, b }));
-  const cutHalf = solid(kit, pal[4], [1, 1.6, 1.8], 0.4);
-  const title = lamp(kit, pal[12], [7, 1.4, 1.6], 1.6);
-  // Audio: a waveform of small columns on the A rail.
-  const wave = Array.from({ length: 44 }, (_, i) => ({ m: solid(kit, pal[3], [0.7, 1, 1.2], 0.5), x: -22 + i, seed: rnd() * 6.28 }));
+  // Five frames of film: black stock with sprocket holes, and a picture in relief.
+  const frames = PICTURES.map((pic, i) => {
+    const { g, k } = inGroup(kit, A.x, Y, A.z);
+    const stock = ["#.##.##.##.", "###########", ...pic.map(() => "###########"), "###########", "#.##.##.##."];
+    voxels(k, sprite(stock, { "#": pal[10] }), CELL);
+    const art = voxels(k, sprite(pic, { T: pal[3], G: pal[4], O: pal[8], I: pal[12], K: pal[9], D: pal[2] }), CELL);
+    art.position.set(0, CELL * 2, CELL * 0.6);
+    return { g, art, home: (i - 2) * W };
+  });
+  const title = [5, 3].map((w, i) => light(frames[2].g ? { ...kit, scene: frames[2].g as unknown as THREE.Scene } : kit, pal[12], [w, 0.8, 0.5], -1 + (w - 5) / 2, 3.4 - i * 1.3 + 0.4, 1.6, 1.1));
 
-  // The service, the agent above it, and the commands travelling between them.
-  const SERVER = V(A.x, 24, A.z);
-  const AGENT = V(A.x - 16, 34, A.z + 8);
-  const server = solid(kit, pal[3], 4, 0.4);
-  server.position.copy(SERVER);
-  const halo = ring(kit, pal[4], 3.6, 3.9);
-  const agent = lamp(kit, pal[8], 1.6, 2.4);
-  agent.position.copy(AGENT);
-  agent.add(new THREE.PointLight(kit.col(pal[8]), 160, 24, 1.6));
-  const link = rod(kit, pal[4], 0.06, 1.2);
-  const command = lamp(kit, pal[8], 0.8, 2.6);
-  const drop = rod(kit, pal[5], 0.1, 2);
-  // The playhead: a thin post standing on the video rail.
-  const playhead = lamp(kit, pal[12], [0.3, 7, 0.3], 1.6);
-  const exportBlock = lamp(kit, pal[5], [4, 2, 2], 1.8);
-  // Commands land in this order, at these points in the story, on these targets.
-  const orders = [
-    { at: 0.55, x: -15 },
-    { at: 0.85, x: -1 },
-    { at: 1.15, x: -2 },
-    { at: 1.45, x: 9 },
+  // The arm: a base on rails, two joints and a pair of shears.
+  const base = inGroup(kit, A.x, 1.6, A.z - 9.5);
+  box(base.k, pal[7], [5, 1.6, 4], 0, 1, 0);
+  box(base.k, pal[10], [3, 2, 3], 0, 2.6, 0);
+  const lower = box(kit, pal[8], [1, 1, 1], 0, 0, 0, 0.3);
+  const upper = box(kit, pal[8], [1, 1, 1], 0, 0, 0, 0.3);
+  const elbow = box(kit, pal[10], [2.4, 2.4, 2.4], 0, 0, 0, 0.3);
+  const wrist = inGroup(kit);
+  box(wrist.k, pal[10], [2.2, 1.6, 2.2], 0, 1.4, 0, 0.3);
+  const eye = light(wrist.k, pal[5], [0.7, 0.7, 0.3], 0, 1.5, 1.2, 2);
+  const blades = [-1, 1].map((s) => {
+    const p = inGroup(wrist.k, 0, 0.6, 0);
+    box(p.k, pal[12], [0.5, 3.6, 0.7], s * 0.3, -1.8, 0, 0.3);
+    return { g: p.g, s };
+  });
+  const spark = ring(kit, pal[5], 1, 1.12);
+  spark.rotation.x = 0;
+
+  // The reel the finished cut winds onto.
+  const reel = inGroup(kit, A.x + 37, 9.5, A.z);
+  const REEL = ["...#####...", "..#######..", ".##..#..##.", "###..#..###", "#####I#####", "#####I#####", "#####I#####", "###..#..###", ".##..#..##.", "..#######..", "...#####..."];
+  const wheel = voxels(reel.k, sprite(REEL, { "#": pal[4], I: pal[8] }, 2), 1.15);
+  const hub = new THREE.Group();
+  reel.g.add(hub);
+  hub.add(wheel);
+  wheel.position.y = -5.75;
+  box(kit, pal[10], [1.4, 10, 1.4], A.x + 37, 5, A.z - 2.4);
+  const lamps = [0, 1, 2, 3].map((i) => light(kit, pal[5], [0.7, 0.7, 0.7], A.x - 24 + i * 16, 16, A.z - 4, 1.6));
+
+  const T = V(0, 0, 0);
+  const S = V(0, 0, 0);
+  const E = V(0, 0, 0);
+  // Where the arm goes, in story time: trim, cut, title, grade.
+  const jobs = [
+    { at: 0.62, x: -1.5 * W },
+    { at: 0.9, x: 0.5 * W },
+    { at: 1.18, x: 0 },
+    { at: 1.46, x: 1.2 * W },
   ];
 
   return {
     slug: "agentic-video-editor",
-    anchor,
+    anchor: A,
+    clear: [V(A.x - 28, 0, A.z), V(A.x + 30, 0, A.z)],
+    rewind: 0.9,
     views: [
-      { cam: V(-36, 40, 80), look: V(0, 11, 0) },
-      { cam: V(34, 36, 56), look: V(0, 15, 0) },
-      { cam: V(-22, 30, 50), look: V(0, 8, 0) },
-      { cam: V(42, 34, 40), look: V(0, 6, -6) },
-    ].map(({ cam, look }) => ({ cam: cam.add(anchor), look: look.add(anchor) })),
+      shot(kit, V(A.x, 8, A.z), [-22, 28, 84], 15),
+      shot(kit, V(A.x + 4, 9.5, A.z), [18, 10, 58], 13, 10),
+      shot(kit, V(A.x + 3, 9.5, A.z), [-12, 8, 48], 12, 10),
+      shot(kit, V(A.x + 28, 9.5, A.z), [14, 9, 58], 7, 10),
+    ],
     tags: [
-      { text: "MCP service", at: () => SERVER.clone().add(V(0, 4, 0)), show: (p) => smooth(-0.4, 0, p) * (1 - smooth(1.8, 2.1, p)) },
-      { text: "Agent", at: () => AGENT.clone().add(V(0, 2.5, 0)), show: (p) => smooth(-0.2, 0.2, p) * (1 - smooth(1.8, 2.1, p)) },
-      { text: "Trim clip A", at: () => V(A.x - 15, Y + 3, A.z), show: (p) => smooth(0.5, 0.6, p) * (1 - smooth(0.8, 0.9, p)) },
-      { text: "Cut at 0:04", at: () => V(A.x - 1, Y + 3, A.z), show: (p) => smooth(0.8, 0.9, p) * (1 - smooth(1.1, 1.2, p)) },
-      { text: "Add title", at: () => V(A.x - 2, Y + 3, A.z + RAIL.t), show: (p) => smooth(1.1, 1.2, p) * (1 - smooth(1.4, 1.5, p)) },
-      { text: "Grade warm", at: () => V(A.x + 9, Y + 3, A.z), show: (p) => smooth(1.4, 1.5, p) * (1 - smooth(1.7, 1.8, p)) },
-      { text: "Export", at: () => exportBlock.position.clone().add(V(0, 2.5, 0)), show: (p) => smooth(2.1, 2.3, p) * (1 - smooth(2.6, 2.8, p)) },
+      { text: "Agent", at: () => V(E.x, E.y + 3, E.z), show: (p) => smooth(-0.4, 0, p) * (1 - smooth(0.35, 0.5, p)) },
+      ...["Trim", "Cut", "Add title", "Grade warm"].map((text, i) => ({
+        text,
+        at: () => V(A.x + jobs[i].x, 20.5, A.z),
+        show: (p: number) => smooth(jobs[i].at - 0.16, jobs[i].at - 0.08, p) * (1 - smooth(jobs[i].at + 0.1, jobs[i].at + 0.18, p)),
+      })),
+      { text: "Export", at: () => V(A.x + 37, 18, A.z), show: (p) => smooth(1.8, 2, p) },
     ],
     update(phase, t) {
-      const on = smooth(-0.6, 0, phase);
-      setGlow(server, 0.4 + on * 1.4, on > 0.5 ? pal[4] : pal[3], kit);
-      server.rotation.y = t * 0.3;
-      halo.position.copy(SERVER).add(V(0, -2.6, 0));
-      fade(halo, on * (0.5 + 0.3 * Math.sin(t * 2)));
-      between(link, AGENT, SERVER);
-      (link.material as THREE.MeshBasicMaterial).opacity = on;
-
-      // The current command: agent → service, then service → its target on the timeline.
-      let cmd = -1;
-      orders.forEach((o, i) => phase >= o.at - 0.25 && phase < o.at + 0.05 && (cmd = i));
-      if (cmd >= 0) {
-        const o = orders[cmd];
-        const f = smooth(o.at - 0.25, o.at - 0.1, phase);
-        const g = smooth(o.at - 0.1, o.at, phase);
-        command.visible = true;
-        command.position.copy(AGENT).lerp(SERVER, f);
-        const hit = V(A.x + o.x, Y + 1, A.z + (cmd === 2 ? RAIL.t : RAIL.v));
-        if (g > 0) {
-          command.position.copy(SERVER).lerp(hit, g);
-          between(drop, SERVER, command.position);
-        } else drop.visible = false;
-      } else {
-        command.visible = false;
-        drop.visible = false;
-      }
-
-      // The edits, each applied once its command has landed.
-      const trim = smooth(0.5, 0.6, phase);
-      const cut = smooth(0.8, 0.9, phase);
-      const titled = smooth(1.1, 1.2, phase);
-      const graded = smooth(1.4, 1.5, phase);
-      const sweep = smooth(1.8, 2.3, phase);
-      const squash = smooth(2.25, 2.55, phase);
-      const shoot = smooth(2.5, 2.9, phase);
-      clips.forEach((c, i) => {
-        let a = c.a;
-        let b = c.b;
-        if (i === 0) b -= 3 * trim;
-        if (i === 2) b = THREE.MathUtils.lerp(b, -1.6, cut);
-        // Compress toward the middle for export.
-        a = THREE.MathUtils.lerp(a, -2, squash);
-        b = THREE.MathUtils.lerp(b, 2, squash);
-        c.m.scale.set(Math.max(0.1, b - a), 1.6, 1.8);
-        c.m.position.set(A.x + (a + b) / 2, Y, A.z + RAIL.v);
-        c.m.visible = shoot < 0.05;
-        if (i === 3) setGlow(c.m, 0.4 + graded * 0.8, graded > 0.5 ? pal[8] : pal[3], kit);
+      const trim = smooth(0.62, 0.72, phase);
+      const cut = smooth(0.9, 1, phase);
+      const titled = smooth(1.18, 1.28, phase);
+      const graded = smooth(1.46, 1.56, phase);
+      const join = smooth(1.65, 1.85, phase);
+      const wind = smooth(1.75, 2, phase);
+      const gap = 3.2 * cut * (1 - join);
+      frames.forEach((f, i) => {
+        const roll = wind * (Math.sin(t * 0.8) * 0.25 + 1.2);
+        f.g.position.set(A.x + f.home + (i > 2 ? gap / 2 : -gap / 2) + (join - (1 - join) * 0) * roll, Y, A.z);
+        // The trimmed frame drops off the front.
+        if (i === 0) {
+          f.g.position.x -= trim * 3;
+          f.g.position.y = Y - trim * 1.6;
+          f.g.rotation.z = trim * 0.35;
+          f.g.rotation.x = -trim * 0.2;
+        }
       });
-      // The second half of the cut clip, pulled apart a little.
-      const ha = THREE.MathUtils.lerp(4, -0.6 + 1.2, cut);
-      cutHalf.visible = cut > 0.02 && shoot < 0.05;
-      const h0 = THREE.MathUtils.lerp(ha, -2, squash);
-      const h1 = THREE.MathUtils.lerp(4, 2, squash);
-      cutHalf.scale.set(Math.max(0.1, h1 - h0), 1.6, 1.8);
-      cutHalf.position.set(A.x + (h0 + h1) / 2, Y, A.z + RAIL.v);
-      title.visible = titled > 0.02 && shoot < 0.05;
-      title.scale.set(7 * titled, 1.4, 1.6);
-      title.position.set(A.x - 2, Y, A.z + RAIL.t);
-      wave.forEach((w) => {
-        const h = 0.4 + Math.abs(Math.sin(t * 3 + w.seed) * Math.sin(w.x * 0.4)) * 3.2;
-        w.m.scale.set(0.7, h * (1 - squash), 1.2);
-        w.m.position.set(A.x + w.x, Y - 1 + h / 2, A.z + RAIL.a);
-        w.m.visible = squash < 0.98;
+      (frames[3].art.material as THREE.MeshStandardMaterial).emissive.copy(kit.col(pal[8])).multiplyScalar(graded * 0.75);
+      title.forEach((m, i) => {
+        m.scale.x = Math.max(0.01, (i ? 3 : 5) * titled);
+        m.visible = titled > 0.02;
       });
-      playhead.visible = sweep > 0.01 && sweep < 0.99;
-      playhead.position.set(A.x - 24 + sweep * 48, Y + 3, A.z + RAIL.v);
-      exportBlock.visible = squash > 0.9;
-      exportBlock.position.set(A.x, Y + shoot * 6, A.z - shoot * 70);
-      (exportBlock.material as THREE.MeshBasicMaterial).opacity = 1 - smooth(0.8, 1, shoot);
+
+      // Idle, the arm sways; with a job, it goes there, bites, and moves on.
+      let x = Math.sin(t * 0.6) * 5;
+      let dip = 0;
+      jobs.forEach((j, i) => {
+        const from = i ? jobs[i - 1].at + 0.1 : 0.2;
+        x = THREE.MathUtils.lerp(x, j.x, smooth(from, j.at - 0.08, phase));
+        dip = Math.max(dip, smooth(j.at - 0.1, j.at, phase) * (1 - smooth(j.at + 0.04, j.at + 0.12, phase)));
+      });
+      x = THREE.MathUtils.lerp(x, 26 + Math.sin(t) * 1.5, smooth(1.6, 1.9, phase));
+      T.set(A.x + x, 17.6 - dip * 3.4 + Math.sin(t * 1.4) * 0.3, A.z + FRONT);
+      S.set(A.x + x * 0.96, 5, A.z - 9.5);
+      base.g.position.x = S.x;
+      // Two equal bones: the elbow sits above the midpoint, square to the line between.
+      const d = Math.min(21, S.distanceTo(T));
+      const rise = Math.sqrt(Math.max(0, 11 * 11 - (d / 2) ** 2));
+      const dy = T.y - S.y;
+      const dz = T.z - S.z;
+      const n = Math.hypot(dy, dz);
+      E.set((S.x + T.x) / 2, (S.y + T.y) / 2 + (dz / n) * rise, (S.z + T.z) / 2 - (dy / n) * rise);
+      limb(lower, S, E, 1.5);
+      const hand = V(T.x, T.y + 2.4, T.z);
+      limb(upper, E, hand, 1.2);
+      elbow.position.copy(E);
+      wrist.g.position.copy(T);
+      const open = 0.42 * (1 - dip) + 0.05;
+      blades.forEach((b) => (b.g.rotation.z = b.s * open));
+      setGlow(lower, 0.3 + dip * 0.5, undefined, kit);
+      (eye.material as THREE.MeshBasicMaterial).opacity = 0.6 + 0.4 * Math.sin(t * 5);
+      const hit = Math.max(0, ...jobs.map((j) => (phase >= j.at ? 1 - (phase - j.at) / 0.14 : 0)));
+      spark.position.set(T.x, T.y - 3.4, T.z + 1.4);
+      spark.scale.setScalar(0.8 + (1 - hit) * 2);
+      fade(spark, hit);
+
+      hub.rotation.z = -t * (0.2 + wind * 2.4);
+      lamps.forEach((l, i) => ((l.material as THREE.MeshBasicMaterial).opacity = 0.4 + 0.6 * Math.max(0, Math.sin(t * 3 - i))));
     },
   };
 }

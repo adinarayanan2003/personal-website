@@ -7,20 +7,12 @@ import { usePathname } from "next/navigation";
 import { BeatMakerButton } from "@/components/site/BeatMaker";
 import { BPM, bands, getBpm, isOn, pulse, start, stop, subscribe, toggle } from "@/lib/dj";
 import { hexToRGBA32 } from "@/lib/pixel";
-import { getTheme, theme } from "@/lib/theme";
+import { PALETTE } from "@/lib/theme";
 
 const ROWS = 7;
-/** Spectrum colours for the current theme: bottom rows cool, top rows warm, like the mixer meters. */
-let rampFor = "";
-let RAMP: number[] = [];
-let DIM = 0;
-function spectrumColours() {
-  if (rampFor !== getTheme()) {
-    rampFor = getTheme();
-    RAMP = theme().spectrum.map((c) => hexToRGBA32(c));
-    DIM = hexToRGBA32(theme().spectrumBase);
-  }
-}
+/** Spectrum colours: bottom rows cool, top rows warm, like the mixer meters. */
+const RAMP = PALETTE.spectrum.map((c) => hexToRGBA32(c));
+const DIM = hexToRGBA32(PALETTE.spectrumBase);
 
 export function useDjOn() {
   return useSyncExternalStore(subscribe, isOn, () => false);
@@ -35,6 +27,7 @@ export function DjMode() {
   const playing = useDjOn();
   const bpm = useSyncExternalStore(subscribe, getBpm, () => BPM);
   const { armed, mute } = useAutoplay(usePathname() === "/");
+  const opening = useOnOpening();
 
   useEffect(() => {
     let last = "";
@@ -61,7 +54,7 @@ export function DjMode() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (!playing) return armed ? <Armed onMute={mute} /> : null;
+  if (!playing) return armed && opening ? <Armed onMute={mute} /> : null;
   return (
     <>
       <Spectrum />
@@ -86,6 +79,18 @@ export function DjMode() {
       </div>
     </>
   );
+}
+
+/** True while the opening screen is still the one in view. */
+function useOnOpening() {
+  const [top, setTop] = useState(true);
+  useEffect(() => {
+    const read = () => setTop(window.scrollY < window.innerHeight * 0.5);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
+  return top;
 }
 
 const AUTOPLAY_KEY = "dj-autoplay";
@@ -132,6 +137,8 @@ function useAutoplay(enabled: boolean) {
     if (readOff() || isOn()) return unsubscribe;
 
     const kick = (e: Event) => {
+      // Only from the opening screen: further down, a click means something else.
+      if (window.scrollY >= window.innerHeight * 0.5) return;
       // Let the DJ controls do their own thing, or they would start it and stop it in one go.
       if ((e.target as Element | null)?.closest?.("[data-dj-control], [role='dialog']")) return;
       if (e instanceof KeyboardEvent) {
@@ -242,7 +249,6 @@ function Spectrum() {
       // Stepped at about 20 fps, the same chunky motion as the rest of the pixel work.
       if (now - lastDraw < 50 || !image || !pixels) return;
       lastDraw = now;
-      spectrumColours();
       const columnsPerBand = 3;
       const level = bands(Math.ceil(cols / columnsPerBand));
       pixels.fill(0);

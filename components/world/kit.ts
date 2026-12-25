@@ -3,20 +3,13 @@ import * as THREE from "three";
 /** Everything a place needs to build itself into the shared world. */
 export type PlaceKit = {
   scene: THREE.Scene;
-  /** Scene palette of the active theme: [_, GRID, T1, T2, T3, T4, W1, W2, W3, N1, N2, N3, INK]. */
+  /** Scene palette: [_, GRID, T1, T2, T3, T4, W1, W2, W3, N1, N2, N3, INK]. */
   pal: readonly string[];
-  /**
-   * A colour; `hot` scales it past 1 so the bloom picks it up and it glows. On a light
-   * theme there is (almost) no glow: hot colours stay their own strong ink colour.
-   */
+  /** A colour; `hot` scales it past 1 so the bloom picks it up and it glows. */
   col: (hex: string) => THREE.Color;
   hot: (hex: string, k: number) => THREE.Color;
   cube: THREE.BoxGeometry;
   narrow: boolean;
-  /** A light theme (paper): pictures at full strength, glow scaled right down. */
-  light: boolean;
-  /** Multiplies every solid's self-glow; light themes turn it nearly off so surfaces don't wash out. */
-  glowScale: number;
 };
 
 /** A label pinned to a point in the world, shown while `show` is above 0. */
@@ -36,6 +29,10 @@ export type Place = {
    */
   update: (phase: number, t: number, dt: number) => void;
   tags?: Tag[];
+  /** More spots to keep flat, for places longer than one basin. */
+  clear?: THREE.Vector3[];
+  /** Seconds to wind back before the story plays again; longer for places that cover more ground. */
+  rewind?: number;
 };
 
 export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -73,7 +70,7 @@ export function solid(kit: PlaceKit, hex: string, size: number | [number, number
   const c = kit.col(hex);
   const m = new THREE.Mesh(
     kit.cube,
-    new THREE.MeshStandardMaterial({ color: c, emissive: c.clone(), emissiveIntensity: glow * kit.glowScale, roughness: 0.55, metalness: 0.15 }),
+    new THREE.MeshStandardMaterial({ color: c, emissive: c.clone(), emissiveIntensity: glow, roughness: 0.55, metalness: 0.15 }),
   );
   if (Array.isArray(size)) m.scale.set(...size);
   else m.scale.setScalar(size);
@@ -98,7 +95,7 @@ export function setGlow(m: THREE.Mesh, glow: number, hex?: string, kit?: PlaceKi
     mat.color.copy(c);
     mat.emissive.copy(c);
   }
-  mat.emissiveIntensity = glow * (kit?.glowScale ?? 1);
+  mat.emissiveIntensity = glow;
 }
 
 /** A thin glowing rod, for beams and trails; place it with between(). */
